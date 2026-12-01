@@ -30,6 +30,45 @@
             flex-direction: column;
             gap: 1.5rem;
         }
+
+        /* ===== 新增：顶部单独网页/文件链接区 ===== */
+        .top-link-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 0.25rem;
+        }
+        .top-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: #ffffff;
+            color: #8b1e1e;
+            font-weight: 600;
+            font-size: 1.05rem;
+            text-decoration: none;
+            padding: 0.7rem 2rem;
+            border-radius: 3rem;
+            border: 2px solid #d32f2f;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+            transition: all 0.2s ease;
+            letter-spacing: 0.3px;
+        }
+        .top-link:hover {
+            background: #fdecea;
+            border-color: #b71c1c;
+            color: #6d0f0f;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+        .top-link svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+            opacity: 0.85;
+            flex-shrink: 0;
+        }
+        /* ========================================= */
+
         .card {
             background: #ffffff;
             border-radius: 1.25rem;
@@ -224,11 +263,26 @@
                 white-space: normal;
                 flex-wrap: wrap;
             }
+            .top-link {
+                font-size: 0.95rem;
+                padding: 0.6rem 1.5rem;
+            }
         }
     </style>
 </head>
 <body>
     <div class="container">
+
+        <!-- ===== 新增：最上方单独的超链接（指向 ztdr.pptx） ===== -->
+        <div class="top-link-wrapper">
+            <a href="dtdr.pptx" target="_blank" rel="noopener noreferrer" class="top-link">
+                <svg viewBox="0 0 24 24">
+                    <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                </svg>
+                打开 ztdr.pptx 演示文稿
+            </a>
+        </div>
+        <!-- =================================================== -->
 
         <!-- 卡片 (二) 2026年第2次集中培训 -->
         <div class="card">
