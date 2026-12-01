@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 集中培训 · 三次课程（党建主题）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+            /* 党建红色渐变背景 */
+            background: linear-gradient(145deg, #8b1e1e 0%, #a82424 40%, #b82b2b 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            line-height: 1.5;
+            color: #1a2b3c;
+        }
+        .container {
+            max-width: 950px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .card {
+            background: #ffffff;
+            border-radius: 1.25rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25), 0 2px 8px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem 1.75rem;
+            border-left: 6px solid #c62828; /* 红色党建强调边 */
+            transition: box-shadow 0.2s, transform 0.1s;
+            position: relative;
+            overflow: hidden;
+        }
+        .card:hover {
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.3);
+            transform: translateY(-2px);
+        }
+        /* 卡片顶部装饰红线（可选） */
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, #d32f2f, #b71c1c, #d32f2f);
+        }
+        .card-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 0.5rem 1rem;
+            margin-bottom: 0.8rem;
+        }
+        .batch {
+            background: #fdecea; /* 淡红背景 */
+            color: #b71c1c;
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.2rem 1rem;
+            border-radius: 30px;
+            letter-spacing: 0.2px;
+            border: 1px solid #f5c6c0;
+        }
+        .date {
+            font-size: 0.95rem;
+            color: #5b6f82;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        .date svg {
+            width: 16px;
+            height: 16px;
+            fill: #9e3a3a; /* 红色调图标 */
+        }
+        .course-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #1a1a1a;
+            line-height: 1.35;
+            margin: 0.5rem 0 0.6rem 0;
+        }
+        .speaker {
+            font-size: 1rem;
+            color: #2f4b6e;
+            margin-bottom: 1.1rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 0.35rem 1rem;
+            padding: 0.2rem 0 0.2rem 0.2rem;
+            border-left: 3px solid #c62828; /* 红色强调 */
+            padding-left: 0.85rem;
+        }
+        .speaker strong {
+            font-weight: 700;
+            color: #0a2540;
+            font-size: 1.1rem;
+        }
+        .speaker span {
+            color: #4a3a3a;
+            background: #fef2f0; /* 微红背景 */
+            padding: 0.15rem 0.8rem;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            border: 1px solid #f0d6d2;
+        }
+        .link-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem 1.5rem;
+            background: #fefaf9; /* 极浅红背景 */
+            border-radius: 0.85rem;
+            padding: 0.9rem 1.2rem;
+            margin-top: 0.2rem;
+            border: 1px solid #f0d9d6;
+        }
+        .link-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #ffffff;
+            border: 1px solid #d9b3b0;
+            padding: 0.45rem 1.2rem;
+            border-radius: 2rem;
+            color: #8b1e1e;
+            font-weight: 500;
+            font-size: 0.95rem;
+            text-decoration: none;
+            transition: all 0.15s;
+            word-break: break-all;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+        .link-btn:hover {
+            background: #fdecea;
+            border-color: #b71c1c;
+            color: #6d0f0f;
+            text-decoration: none;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(183, 28, 28, 0.15);
+        }
+        .link-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+            opacity: 0.8;
+            flex-shrink: 0;
+        }
+        .password-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: #fff3e0;
+            border: 1px solid #e6c28e;
+            padding: 0.35rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.9rem;
+            color: #a55b1a;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .password-tag svg {
+            width: 15px;
+            height: 15px;
+            fill: #b1601c;
+        }
+        .password-tag code {
+            background: #ffffffb3;
+            padding: 0.1rem 0.45rem;
+            border-radius: 6px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-weight: 700;
+            color: #6b3d0e;
+            font-size: 0.9rem;
+            letter-spacing: 0.3px;
+        }
+        .note {
+            margin-top: 0.8rem;
+            font-size: 0.8rem;
+            color: #6f4a4a; /* 深红灰调 */
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding-left: 0.25rem;
+        }
+        .note svg {
+            width: 14px;
+            height: 14px;
+            fill: #9e5e5e;
+        }
+        /* 第四次卡片单独加一点微调（没有密码） */
+        @media (max-width: 550px) {
+            body {
+                padding: 1rem 0.8rem;
+            }
+            .card {
+                padding: 1.2rem 1.2rem;
+            }
+            .course-title {
+                font-size: 1.2rem;
+            }
+            .link-row {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .speaker {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.3rem;
+            }
+            .password-tag {
+                white-space: normal;
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- 卡片 (二) 2026年第2次集中培训 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="batch">（二）2026 年第 2 次集中培训</span>
+                <span class="date">
+                    <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>
+                    2026 年 10 月
+                </span>
+            </div>
+            <!-- 课程名称未提供，仅展示主讲人 -->
+            <div class="speaker">
+                <strong>怀进鹏</strong>
+                <span>教育部党组书记、部长</span>
+            </div>
+            <div class="link-row">
+                <!-- target="_blank" 确保在新页面打开 -->
+                <a href="https://yurenhao.sizhengwang.cn/a/dypx_nbsp/250529/2158087.shtml" target="_blank" rel="noopener noreferrer" class="link-btn">
+                    <svg viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
+                    课程链接 · 点击访问
+                </a>
+                <div class="password-tag">
+                    <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                    首次打开密码 <code>Szwpx@25</code>
+                </div>
+            </div>
+            <div class="note">
+                <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                首次登录需输入上方密码。
+            </div>
+        </div>
+
+        <!-- 卡片 (三) 2026年第3次集中培训 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="batch">（三）2026 年第 3 次集中培训</span>
+                <span class="date">
+                    <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>
+                    2026 年 11 月
+                </span>
+            </div>
+            <div class="course-title">
+                追求卓越矢志报国——在新征程上践行共产党员的初心与使命
+            </div>
+            <div class="speaker">
+                <strong>薛其坤</strong>
+                <span>南方科技大学校长、中国科学院院士</span>
+            </div>
+            <div class="link-row">
+                <!-- target="_blank" 确保在新页面打开 -->
+                <a href="https://yurenhao.sizhengwang.cn/a/dypx_nbsp/251128/2278921.shtml" target="_blank" rel="noopener noreferrer" class="link-btn">
+                    <svg viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
+                    课程链接 · 点击访问
+                </a>
+                <div class="password-tag">
+                    <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                    首次打开密码 <code>Szwpx@25</code>
+                </div>
+            </div>
+            <div class="note">
+                <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                首次打开页面时需输入上方密码。
+            </div>
+        </div>
+
+        <!-- 卡片 (四) 2026年第4次集中培训 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="batch">（四）2026 年第 4 次集中培训</span>
+                <span class="date">
+                    <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>
+                    2026 年 12 月
+                </span>
+            </div>
+            <div class="course-title">抓好党的建设</div>
+            <div class="speaker">
+                <strong>简皎洁</strong>
+                <span>中共山东省委党校（山东省行政学院）</span>
+            </div>
+            <div class="link-row">
+                <!-- target="_blank" 确保在新页面打开 -->
+                <a href="https://dxy.sddx.gov.cn:8011/zxxx/courseCenter/detail?courseId=3819272490874576981" target="_blank" rel="noopener noreferrer" class="link-btn">
+                    <svg viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
+                    课程链接 · 点击访问
+                </a>
+                <!-- 第四次未提供密码，但可保留通用提示（可选） -->
+            </div>
+            <div class="note">
+                <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                点击链接前往课程页面。
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
