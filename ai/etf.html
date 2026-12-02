@@ -38,8 +38,13 @@
         .badge { background: #e5f0ff; color: #1c5cd6; padding: 2px 10px; border-radius: 30px; font-size: 0.8rem; font-weight: 600; }
         .signal-buy { background: #d4f0e0; color: #0b6e41; padding: 4px 14px; border-radius: 40px; font-weight: 600; display: inline-block; }
         .signal-normal { background: transparent; color: #0b1e3a; padding: 4px 14px; border-radius: 40px; font-weight: 600; display: inline-block; }
-        .chart-wrapper { background: #ffffff; border-radius: 24px; padding: 18px 18px 8px; border: 1px solid #e3ebf7; margin: 20px 0 10px; position: relative; height: 380px; min-height: 380px; width: 100%; }
-        .chart-wrapper canvas { display: block; width: 100% !important; height: 100% !important; }
+        /* 图表区域：上下两个图 */
+        .chart-wrapper { background: #ffffff; border-radius: 24px; padding: 18px 18px 8px; border: 1px solid #e3ebf7; margin: 20px 0 10px; position: relative; width: 100%; }
+        .chart-box { position: relative; width: 100%; }
+        .chart-box.price { height: 320px; }
+        .chart-box.skdj { height: 200px; margin-top: 8px; }
+        .chart-box canvas { display: block; width: 100% !important; height: 100% !important; }
+        .chart-title { font-size: 0.85rem; font-weight: 600; color: #4b5b73; padding: 0 4px 4px; letter-spacing: 0.02em; }
         .log { background: #0b1e3a0a; border-radius: 14px; padding: 14px 20px; font-family: 'SF Mono', 'JetBrains Mono', monospace; font-size: 0.85rem; color: #1a2c44; margin-top: 16px; max-height: 180px; overflow-y: auto; border: 1px solid #d7e1f0; white-space: pre-wrap; word-break: break-word; }
         .log-line { padding: 3px 0; border-bottom: 1px dashed #d9e2f0; }
         .log-line:last-child { border-bottom: none; }
@@ -141,10 +146,18 @@
         </div>
     </div>
 
+    <!-- 图表区域：价格 + SKDJ -->
     <div class="chart-wrapper">
-        <canvas id="priceChart"></canvas>
+        <div class="chart-title">📈 收盘价 & 买入信号</div>
+        <div class="chart-box price">
+            <canvas id="priceChart"></canvas>
+        </div>
+        <div class="chart-title" style="margin-top:10px;">📉 SKDJ 指标 (K 线 / D 线 + 阈值线)</div>
+        <div class="chart-box skdj">
+            <canvas id="skdjChart"></canvas>
+        </div>
     </div>
-    <div class="footer-note">图表仅展示加载的第一个文件的收盘价与买入信号点 (基于最新回测)</div>
+    <div class="footer-note">图表仅展示加载的第一个文件的最近300个数据点 (基于最新回测)</div>
 
     <div class="log" id="logContainer">
         <div class="log-line text-muted">等待文件或点击「载入示例数据」…</div>
@@ -153,7 +166,8 @@
 
 <script>
     let filesData = [];
-    let currentChart = null;
+    let currentPriceChart = null;
+    let currentSkdjChart = null;
     const DEFAULT_PARAMS = { checkSumDays: 290, holdStartDays: 5, holdSumDays: 30, thresholdSKDJ: 40 };
     let params = { ...DEFAULT_PARAMS };
 
@@ -191,7 +205,6 @@
     }
     function clearLog() { el.logContainer.innerHTML = ''; }
 
-    // 同步滑动条数值到显示 span
     function syncParamDisplays() {
         el.checkSumDaysVal.textContent = el.checkSumDays.value;
         el.holdStartDaysVal.textContent = el.holdStartDays.value;
@@ -204,7 +217,6 @@
         params.holdStartDays = Math.max(1, parseInt(el.holdStartDays.value) || DEFAULT_PARAMS.holdStartDays);
         params.holdSumDays = Math.max(params.holdStartDays + 5, parseInt(el.holdSumDays.value) || DEFAULT_PARAMS.holdSumDays);
         params.thresholdSKDJ = Math.min(100, Math.max(1, parseInt(el.thresholdSKDJ.value) || DEFAULT_PARAMS.thresholdSKDJ));
-        // 回写滑动条（防止非法值）
         el.checkSumDays.value = params.checkSumDays;
         el.holdStartDays.value = params.holdStartDays;
         el.holdSumDays.value = params.holdSumDays;
@@ -373,23 +385,29 @@
                 logMessage('❌ 图表库 Chart.js 加载失败，无法绘制曲线。请检查网络或更换 CDN。', true);
                 return;
             }
-            drawChart(firstFileRows, firstFileSignals);
+            drawCharts(firstFileRows, firstFileSignals);
         }
     }
 
-    function drawChart(rows, buySignals) {
-        const canvas = document.getElementById('priceChart');
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        if (currentChart) { currentChart.destroy(); currentChart = null; }
+    // 绘制两张图：价格图 + SKDJ 图
+    function drawCharts(rows, buySignals) {
+        const priceCanvas = document.getElementById('priceChart');
+        const skdjCanvas = document.getElementById('skdjChart');
+        if (!priceCanvas || !skdjCanvas) return;
 
-        const labels = rows.map(r => r.date);
-        const closePrices = rows.map(r => r.close);
+        // 销毁旧图
+        if (currentPriceChart) { currentPriceChart.destroy(); currentPriceChart = null; }
+        if (currentSkdjChart) { currentSkdjChart.destroy(); currentSkdjChart = null; }
+
         const maxPoints = 300;
         const startIdx = Math.max(0, rows.length - maxPoints);
-        const displayLabels = labels.slice(startIdx);
-        const displayCloses = closePrices.slice(startIdx);
+        const displayRows = rows.slice(startIdx);
+        const displayLabels = displayRows.map(r => r.date);
+        const displayCloses = displayRows.map(r => r.close);
+        const displayK = displayRows.map(r => r.SKDJK);
+        const displayD = displayRows.map(r => r.SKDJD);
 
+        // 买入信号点对齐
         const signalMap = new Map();
         buySignals.forEach(sig => { if (sig.index >= startIdx) signalMap.set(sig.index, sig.buyPrice); });
         const signalPoints = displayLabels.map((_, idx) => {
@@ -397,13 +415,37 @@
             return signalMap.has(globalIdx) ? signalMap.get(globalIdx) : null;
         });
 
-        currentChart = new Chart(ctx, {
+        // 阈值水平线（用于 SKDJ 图，用一条常数 dataset 模拟水平线）
+        const thresholdLine = displayLabels.map(() => params.thresholdSKDJ);
+
+        // ---------- 价格图 ----------
+        const priceCtx = priceCanvas.getContext('2d');
+        currentPriceChart = new Chart(priceCtx, {
             type: 'line',
             data: {
                 labels: displayLabels,
                 datasets: [
-                    { label: '收盘价', data: displayCloses, borderColor: '#1e4b8c', backgroundColor: 'rgba(30, 75, 140, 0.05)', borderWidth: 2, pointRadius: 0, tension: 0.1, fill: false },
-                    { label: '买入信号', data: signalPoints, borderColor: 'transparent', backgroundColor: '#e63946', pointRadius: 6, pointHoverRadius: 9, pointStyle: 'triangle', showLine: false, spanGaps: false }
+                    {
+                        label: '收盘价',
+                        data: displayCloses,
+                        borderColor: '#1e4b8c',
+                        backgroundColor: 'rgba(30, 75, 140, 0.05)',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        tension: 0.1,
+                        fill: false,
+                    },
+                    {
+                        label: '买入信号',
+                        data: signalPoints,
+                        borderColor: 'transparent',
+                        backgroundColor: '#e63946',
+                        pointRadius: 6,
+                        pointHoverRadius: 9,
+                        pointStyle: 'triangle',
+                        showLine: false,
+                        spanGaps: false,
+                    }
                 ]
             },
             options: {
@@ -411,11 +453,69 @@
                 maintainAspectRatio: false,
                 plugins: {
                     tooltip: { callbacks: { label: (ctx) => ctx.dataset.label === '买入信号' ? `买入价: ${ctx.raw}` : `收盘: ${ctx.raw}` } },
-                    legend: { display: true, position: 'top' }
+                    legend: { display: true, position: 'top', labels: { boxWidth: 12 } }
                 },
                 scales: {
-                    x: { ticks: { maxTicksLimit: 12, autoSkip: true } },
-                    y: { beginAtZero: false }
+                    x: { ticks: { maxTicksLimit: 12, autoSkip: true }, grid: { display: false } },
+                    y: { beginAtZero: false, title: { display: true, text: '价格' } }
+                }
+            }
+        });
+
+        // ---------- SKDJ 图 ----------
+        const skdjCtx = skdjCanvas.getContext('2d');
+        currentSkdjChart = new Chart(skdjCtx, {
+            type: 'line',
+            data: {
+                labels: displayLabels,
+                datasets: [
+                    {
+                        label: 'SKDJ-K',
+                        data: displayK,
+                        borderColor: '#e63946',
+                        backgroundColor: 'rgba(230, 57, 70, 0.05)',
+                        borderWidth: 1.8,
+                        pointRadius: 0,
+                        tension: 0.15,
+                        fill: false,
+                    },
+                    {
+                        label: 'SKDJ-D',
+                        data: displayD,
+                        borderColor: '#1e4b8c',
+                        backgroundColor: 'rgba(30, 75, 140, 0.05)',
+                        borderWidth: 1.8,
+                        pointRadius: 0,
+                        tension: 0.15,
+                        fill: false,
+                    },
+                    {
+                        label: `阈值 ${params.thresholdSKDJ}`,
+                        data: thresholdLine,
+                        borderColor: '#f0a500',
+                        borderWidth: 1.2,
+                        borderDash: [6, 4],
+                        pointRadius: 0,
+                        tension: 0,
+                        fill: false,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.raw}` } },
+                    legend: { display: true, position: 'top', labels: { boxWidth: 12 } }
+                },
+                scales: {
+                    x: { ticks: { maxTicksLimit: 12, autoSkip: true }, grid: { display: false } },
+                    y: {
+                        beginAtZero: false,
+                        suggestedMin: 0,
+                        suggestedMax: 100,
+                        title: { display: true, text: 'SKDJ 值' }
+                    }
                 }
             }
         });
@@ -501,11 +601,8 @@
         runAnalysisOnAllFiles();
     }
 
-    // 滑动条实时更新数值显示
     function bindRangeDisplay(input, valSpan) {
-        input.addEventListener('input', () => {
-            valSpan.textContent = input.value;
-        });
+        input.addEventListener('input', () => { valSpan.textContent = input.value; });
     }
     bindRangeDisplay(el.checkSumDays, el.checkSumDaysVal);
     bindRangeDisplay(el.holdStartDays, el.holdStartDaysVal);
@@ -520,7 +617,6 @@
         runAnalysisOnAllFiles();
     });
 
-    // 初始化
     syncParamDisplays();
     readParamsFromInputs();
     clearLog();
