@@ -11,12 +11,19 @@
         .container { max-width: 1400px; width: 100%; background: white; border-radius: 28px; box-shadow: 0 12px 30px rgba(0,0,0,0.08); padding: 24px 28px 32px; }
         h1 { font-size: 1.9rem; font-weight: 600; color: #0b1e3a; display: flex; align-items: center; gap: 10px; margin-top: 0; margin-bottom: 8px; letter-spacing: -0.02em; }
         .subtitle { color: #4b5b73; margin-bottom: 24px; font-size: 1rem; border-left: 4px solid #2a6df4; padding-left: 16px; background: #f0f5ff; border-radius: 0 12px 12px 0; line-height: 1.4; padding: 10px 18px; }
-        .params-panel { display: flex; flex-wrap: wrap; gap: 18px 28px; background: #f9fbff; padding: 18px 22px; border-radius: 18px; border: 1px solid #d9e2f0; margin-bottom: 28px; align-items: center; }
-        .param-item { display: flex; align-items: center; gap: 8px; }
-        .param-item label { font-weight: 500; color: #1e314d; font-size: 0.9rem; white-space: nowrap; }
-        .param-item input { width: 80px; padding: 8px 12px; border-radius: 40px; border: 1px solid #bccbe0; font-weight: 500; font-size: 0.9rem; background: white; transition: 0.15s; text-align: center; }
-        .param-item input:focus { outline: none; border-color: #2a6df4; box-shadow: 0 0 0 3px rgba(42,109,244,0.15); }
-        .btn-group { display: flex; gap: 12px; margin-left: auto; flex-wrap: wrap; }
+        .params-panel { display: flex; flex-wrap: wrap; gap: 20px 28px; background: #f9fbff; padding: 18px 22px; border-radius: 18px; border: 1px solid #d9e2f0; margin-bottom: 28px; align-items: center; }
+        .param-item { display: flex; flex-direction: column; gap: 6px; min-width: 180px; flex: 1 1 180px; }
+        .param-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+        .param-head label { font-weight: 500; color: #1e314d; font-size: 0.9rem; white-space: nowrap; }
+        .param-head .param-val { font-weight: 700; color: #2a6df4; font-size: 0.95rem; font-family: 'SF Mono', 'JetBrains Mono', monospace; background: #eaf1ff; padding: 0 8px; border-radius: 20px; min-width: 48px; text-align: center; }
+        .param-item input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 10px; background: #dce6f5; outline: none; margin: 4px 0; }
+        .param-item input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #2a6df4; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(42,109,244,0.4); cursor: pointer; transition: 0.15s; }
+        .param-item input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+        .param-item input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #2a6df4; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(42,109,244,0.4); cursor: pointer; }
+        .param-item input[type="range"]::-moz-range-track { height: 6px; border-radius: 10px; background: #dce6f5; }
+        .param-item input[type="range"]:focus { outline: none; }
+        .param-item input[type="range"]:focus::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(42,109,244,0.2); }
+        .btn-group { display: flex; gap: 12px; margin-left: auto; flex-wrap: wrap; align-self: flex-end; }
         .btn { background: white; border: 1px solid #cbd6e6; padding: 8px 18px; border-radius: 30px; font-weight: 500; color: #1e314d; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; }
         .btn-primary { background: #0b1e3a; border-color: #0b1e3a; color: white; }
         .btn-primary:hover { background: #1c3155; }
@@ -29,9 +36,7 @@
         .stat-value { font-size: 1.7rem; font-weight: 700; color: #0b1e3a; line-height: 1.2; margin-top: 4px; }
         .stat-note { font-size: 0.8rem; color: #617e9e; }
         .badge { background: #e5f0ff; color: #1c5cd6; padding: 2px 10px; border-radius: 30px; font-size: 0.8rem; font-weight: 600; }
-        /* 绿色高亮：金叉 + K≤阈值 */
         .signal-buy { background: #d4f0e0; color: #0b6e41; padding: 4px 14px; border-radius: 40px; font-weight: 600; display: inline-block; }
-        /* 黑色普通样式（默认） */
         .signal-normal { background: transparent; color: #0b1e3a; padding: 4px 14px; border-radius: 40px; font-weight: 600; display: inline-block; }
         .chart-wrapper { background: #ffffff; border-radius: 24px; padding: 18px 18px 8px; border: 1px solid #e3ebf7; margin: 20px 0 10px; position: relative; height: 380px; min-height: 380px; width: 100%; }
         .chart-wrapper canvas { display: block; width: 100% !important; height: 100% !important; }
@@ -60,22 +65,36 @@
         <br>
         <h3><a href="xls2CSV.html" target="_blank"><font style="color: #632cee;">xls转换为CSV</font></a></h3>
     </div>
+
+    <!-- 参数区：滑动条 -->
     <div class="params-panel">
         <div class="param-item">
-            <label>checkSumDays</label>
-            <input type="number" id="checkSumDays" value="260" min="10" max="5000" step="10">
+            <div class="param-head">
+                <label for="checkSumDays">checkSumDays</label>
+                <span class="param-val" id="checkSumDaysVal">290</span>
+            </div>
+            <input type="range" id="checkSumDays" min="10" max="1000" step="10" value="290">
         </div>
         <div class="param-item">
-            <label>hold_StartDays</label>
-            <input type="number" id="holdStartDays" value="5" min="1" max="30">
+            <div class="param-head">
+                <label for="holdStartDays">hold_StartDays</label>
+                <span class="param-val" id="holdStartDaysVal">5</span>
+            </div>
+            <input type="range" id="holdStartDays" min="1" max="30" step="1" value="5">
         </div>
         <div class="param-item">
-            <label>hold_SumDays</label>
-            <input type="number" id="holdSumDays" value="60" min="9" max="200">
+            <div class="param-head">
+                <label for="holdSumDays">hold_SumDays</label>
+                <span class="param-val" id="holdSumDaysVal">60</span>
+            </div>
+            <input type="range" id="holdSumDays" min="9" max="200" step="1" value="60">
         </div>
         <div class="param-item">
-            <label>threshold_SKDJ</label>
-            <input type="number" id="thresholdSKDJ" value="40" min="20" max="60" step="1">
+            <div class="param-head">
+                <label for="thresholdSKDJ">threshold_SKDJ</label>
+                <span class="param-val" id="thresholdSKDJVal">40</span>
+            </div>
+            <input type="range" id="thresholdSKDJ" min="20" max="80" step="1" value="40">
         </div>
         <div class="btn-group">
             <button class="btn" id="resetParamsBtn">重置默认</button>
@@ -111,14 +130,13 @@
             <span class="stat-note">最后收盘</span>
         </div>
         <div class="stat-cell">
-            <span class="stat-label" style='color:rgb(236, 32, 216)'>收益比</span>
+            <span class="stat-label" style='color:rgb(236, 32, 216)'>总收益比</span>
             <span class="stat-value" id="statReturnRatio" style='color:rgb(237, 22, 198)'>—</span>
             <span class="stat-note">sum_maxDiff / close</span>
         </div>
-        <!-- 最新信号：显示最后交易日日期；严格金叉+K≤阈值时绿色，否则黑色 -->
         <div class="stat-cell">
-            <span class="stat-label" style='color:black'>最新信号</span>
-            <span class="stat-value" id="statSignal" style='color:black'>—</span>
+            <span class="stat-label" style='color:red'>最新信号</span>
+            <span class="stat-value" id="statSignal" style='color:red'>—</span>
             <span class="stat-note">最后交易日 (金叉 & K≤阈值 时绿色)</span>
         </div>
     </div>
@@ -136,7 +154,7 @@
 <script>
     let filesData = [];
     let currentChart = null;
-    const DEFAULT_PARAMS = { checkSumDays: 260, holdStartDays: 5, holdSumDays: 60, thresholdSKDJ: 40 };
+    const DEFAULT_PARAMS = { checkSumDays: 290, holdStartDays: 5, holdSumDays: 60, thresholdSKDJ: 40 };
     let params = { ...DEFAULT_PARAMS };
 
     const el = {
@@ -148,6 +166,10 @@
         holdStartDays: document.getElementById('holdStartDays'),
         holdSumDays: document.getElementById('holdSumDays'),
         thresholdSKDJ: document.getElementById('thresholdSKDJ'),
+        checkSumDaysVal: document.getElementById('checkSumDaysVal'),
+        holdStartDaysVal: document.getElementById('holdStartDaysVal'),
+        holdSumDaysVal: document.getElementById('holdSumDaysVal'),
+        thresholdSKDJVal: document.getElementById('thresholdSKDJVal'),
         statBuyCount: document.getElementById('statBuyCount'),
         statWinRate: document.getElementById('statWinRate'),
         statSumDiff: document.getElementById('statSumDiff'),
@@ -169,15 +191,25 @@
     }
     function clearLog() { el.logContainer.innerHTML = ''; }
 
+    // 同步滑动条数值到显示 span
+    function syncParamDisplays() {
+        el.checkSumDaysVal.textContent = el.checkSumDays.value;
+        el.holdStartDaysVal.textContent = el.holdStartDays.value;
+        el.holdSumDaysVal.textContent = el.holdSumDays.value;
+        el.thresholdSKDJVal.textContent = el.thresholdSKDJ.value;
+    }
+
     function readParamsFromInputs() {
         params.checkSumDays = Math.max(10, parseInt(el.checkSumDays.value) || DEFAULT_PARAMS.checkSumDays);
         params.holdStartDays = Math.max(1, parseInt(el.holdStartDays.value) || DEFAULT_PARAMS.holdStartDays);
         params.holdSumDays = Math.max(params.holdStartDays + 5, parseInt(el.holdSumDays.value) || DEFAULT_PARAMS.holdSumDays);
         params.thresholdSKDJ = Math.min(100, Math.max(1, parseInt(el.thresholdSKDJ.value) || DEFAULT_PARAMS.thresholdSKDJ));
+        // 回写滑动条（防止非法值）
         el.checkSumDays.value = params.checkSumDays;
         el.holdStartDays.value = params.holdStartDays;
         el.holdSumDays.value = params.holdSumDays;
         el.thresholdSKDJ.value = params.thresholdSKDJ;
+        syncParamDisplays();
     }
 
     function resetParams() {
@@ -185,6 +217,7 @@
         el.holdStartDays.value = DEFAULT_PARAMS.holdStartDays;
         el.holdSumDays.value = DEFAULT_PARAMS.holdSumDays;
         el.thresholdSKDJ.value = DEFAULT_PARAMS.thresholdSKDJ;
+        syncParamDisplays();
         readParamsFromInputs();
     }
 
@@ -243,8 +276,8 @@
 
         const lastIdx = len - 1;
         const lastRow = rows[lastIdx];
-        let finalSignal = false;         // 仅金叉
-        let finalSignalStrict = false;   // 金叉 且 K≤阈值
+        let finalSignal = false;
+        let finalSignalStrict = false;
 
         if (lastIdx >= 3) {
             const K = lastRow.SKDJK;
@@ -253,11 +286,8 @@
             const D_3 = rows[lastIdx - 3].SKDJD;
             const K_2 = rows[lastIdx - 2].SKDJK;
             const D_2 = rows[lastIdx - 2].SKDJD;
-
-            // 金叉条件
             const isCross = K > D && (K_3 <= D_3 || K_2 <= D_2);
             finalSignal = isCross;
-            // 严格条件：金叉 且 K ≤ threshold_SKDJ
             finalSignalStrict = isCross && (K <= threshold_SKDJ);
         }
 
@@ -284,8 +314,8 @@
         let totalSumDays = 0, totalBlSumTrue = 0, totalMaxDiff = 0;
         let latestClose = null;
         let latestDate = '';
-        let latestSignalStrict = false;   // 用于 UI 颜色
-        let latestSignal = false;         // 仅金叉（用于日志提示）
+        let latestSignalStrict = false;
+        let latestSignal = false;
         let firstFileSignals = [], firstFileRows = null;
 
         for (let f = 0; f < filesData.length; f++) {
@@ -307,7 +337,6 @@
             }
 
             const winPct = (result.winRate * 100).toFixed(1);
-            // 日志里仍可显示金叉状态，可选
             logMessage(`📄 ${file.name}  |  定投次数 ${result.blSumTrue} / ${result.sum_Days}  |  <span style='color:red'>盈利百分比 ${winPct}% </span> |  差值 ${result.sum_maxDiff.toFixed(2)}  |  收益比 ${result.returnRatio.toFixed(3)}  |  ${result.finalSignal ? '🎯 金叉' : '⏳ 无金叉'}${result.finalSignalStrict ? ' (K≤阈值)' : ''}`);
         }
 
@@ -320,14 +349,12 @@
         el.statLastClose.textContent = latestClose !== null ? latestClose.toFixed(2) : '—';
         el.statReturnRatio.textContent = finalReturnRatio.toFixed(3);
 
-        // ===== 最新信号：显示日期，严格条件时绿色，否则黑色 =====
         el.statSignal.textContent = latestDate || '—';
-        // 清除之前的样式
         el.statSignal.classList.remove('signal-buy', 'signal-normal');
         if (latestSignalStrict) {
-            el.statSignal.classList.add('signal-buy');   // 绿色
+            el.statSignal.classList.add('signal-buy');
         } else {
-            el.statSignal.classList.add('signal-normal'); // 黑色
+            el.statSignal.classList.add('signal-normal');
         }
 
         logMessage(`\n📊 汇总: 定投次数 ${totalBlSumTrue} / 总触发 ${totalSumDays}  |  盈利百分比 ${(totalWinRate * 100).toFixed(1)}%  |  累计差值 ${totalMaxDiff.toFixed(2)}  |  当前价格 ${latestClose?.toFixed(2)}  |  收益比 ${finalReturnRatio.toFixed(3)}`);
@@ -474,6 +501,17 @@
         runAnalysisOnAllFiles();
     }
 
+    // 滑动条实时更新数值显示
+    function bindRangeDisplay(input, valSpan) {
+        input.addEventListener('input', () => {
+            valSpan.textContent = input.value;
+        });
+    }
+    bindRangeDisplay(el.checkSumDays, el.checkSumDaysVal);
+    bindRangeDisplay(el.holdStartDays, el.holdStartDaysVal);
+    bindRangeDisplay(el.holdSumDays, el.holdSumDaysVal);
+    bindRangeDisplay(el.thresholdSKDJ, el.thresholdSKDJVal);
+
     el.fileInput.addEventListener('change', handleFileUpload);
     el.loadDemoBtn.addEventListener('click', generateDemoData);
     el.resetParamsBtn.addEventListener('click', () => { resetParams(); logMessage('参数已重置为默认值'); });
@@ -482,6 +520,8 @@
         runAnalysisOnAllFiles();
     });
 
+    // 初始化
+    syncParamDisplays();
     readParamsFromInputs();
     clearLog();
     logMessage('📌 就绪 · 上传CSV或点击「载入示例数据」开始回测');
