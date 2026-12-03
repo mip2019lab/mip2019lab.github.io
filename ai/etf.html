@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SKDJ 策略回测 · 可视化版</title>
+    <title>SKDJ 策略回测 · 单文件版</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <style>
         * { box-sizing: border-box; font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif; }
@@ -57,11 +57,11 @@
 <body>
 <div class="container">
     <h1>
-        <span>📈 SKDJ 策略 · 回测面板</span>
+        <span>📈 SKDJ 策略 · 回测面板 (单文件)</span>
         <span class="badge" id="fileCountDisplay">0 文件</span>
     </h1>
     <div class="subtitle">
-        基于 SKDJ 金叉 + 阈值过滤 · 持有期统计 · 自动扫描多个 CSV 文件
+        基于 SKDJ 金叉 + 阈值过滤 · 持有期统计 · 仅支持单个 CSV 文件
     </div>
     <div class="sub">
         上传含 <code>date, open, close, SKDJK, SKDJD</code> 列的 CSV，<br>
@@ -84,21 +84,21 @@
                 <label for="holdStartDays">hold_StartDays 开始天数</label>
                 <span class="param-val" id="holdStartDaysVal">5</span>
             </div>
-            <input type="range" id="holdStartDays" min="1" max="30" step="1" value="5">
+            <input type="range" id="holdStartDays" min="1" max="30" step="5" value="5">
         </div>
         <div class="param-item">
             <div class="param-head">
                 <label for="holdSumDays">hold_SumDays 持股天数</label>
-                <span class="param-val" id="holdSumDaysVal">30</span>
+                <span class="param-val" id="holdSumDaysVal">50</span>
             </div>
-            <input type="range" id="holdSumDays" min="9" max="60" step="1" value="30">
+            <input type="range" id="holdSumDays" min="10" max="90" step="5" value="50">
         </div>
         <div class="param-item">
             <div class="param-head">
                 <label for="thresholdSKDJ">threshold_SKDJ 阈值</label>
-                <span class="param-val" id="thresholdSKDJVal">40</span>
+                <span class="param-val" id="thresholdSKDJVal">30</span>
             </div>
-            <input type="range" id="thresholdSKDJ" min="20" max="80" step="1" value="40">
+            <input type="range" id="thresholdSKDJ" min="20" max="80" step="5" value="30">
         </div>
         <div class="btn-group">
             <button class="btn" id="resetParamsBtn">重置默认</button>
@@ -107,7 +107,8 @@
     </div>
 
     <div class="file-area">
-        <input type="file" id="fileInput" accept=".csv" multiple>
+        <!-- 关键修改：移除 multiple 属性，只允许单文件 -->
+        <input type="file" id="fileInput" accept=".csv">
         <button class="btn" id="loadDemoBtn">📂 载入示例数据</button>
         <span id="fileNameHint" class="text-muted" style="font-size:0.9rem;"></span>
     </div>
@@ -119,7 +120,7 @@
             <span class="stat-note">blSumTrue</span>
         </div>
         <div class="stat-cell">
-            <span class="stat-label" style='color:red'>盈利百分比</span>
+            <span class="stat-label" style='color:red;font-size: 26px;'>盈利百分比</span>
             <span class="stat-value" id="statWinRate" style='color:red'>—</span>
             <span class="stat-note">blSumTrue / sum_Days</span>
         </div>
@@ -128,10 +129,9 @@
             <span class="stat-value" id="statSumDiff">—</span>
             <span class="stat-note">sum_maxDiff</span>
         </div>
-        <!-- 新增：平均收益 -->
         <div class="stat-cell">
-            <span class="stat-label" style='color:#0b6e41;'>平均收益</span>
-            <span class="stat-value" id="statAvgProfit" style='color:#0b6e41;'>—</span>
+            <span class="stat-label" style='color:#3238dd;font-size: 18px;'>平均收益</span>
+            <span class="stat-value" id="statAvgProfit" style='color:#3238dd;'>—</span>
             <span class="stat-note">累计差值 / 定投次数</span>
         </div>
         <div class="stat-cell">
@@ -140,12 +140,12 @@
             <span class="stat-note">最后收盘</span>
         </div>
         <div class="stat-cell">
-            <span class="stat-label" style='color:rgb(236, 32, 216)'>收益比</span>
+            <span class="stat-label" style='color:rgb(236, 32, 216);font-size: 26px;'>总收益比</span>
             <span class="stat-value" id="statReturnRatio" style='color:rgb(237, 22, 198)'>—</span>
             <span class="stat-note">sum_maxDiff / close</span>
         </div>
         <div class="stat-cell">
-            <span class="stat-label" style='color:red'>最新信号</span>
+            <span class="stat-label" style='color:red'>最新日期</span>
             <span class="stat-value" id="statSignal" style='color:red'>—</span>
             <span class="stat-note">最后交易日 (金叉 & K≤阈值 时绿色)</span>
         </div>
@@ -162,7 +162,7 @@
             <canvas id="skdjChart"></canvas>
         </div>
     </div>
-    <div class="footer-note">图表仅展示加载的第一个文件的最近300个数据点 (基于最新回测)</div>
+    <div class="footer-note">图表仅展示当前文件的最近300个数据点 (基于最新回测)</div>
 
     <div class="log" id="logContainer">
         <div class="log-line text-muted">等待文件或点击「载入示例数据」…</div>
@@ -170,7 +170,8 @@
 </div>
 
 <script>
-    let filesData = [];
+    // 单文件数据结构：只保存一个对象 { name, rows }
+    let currentFileData = null;
     let currentPriceChart = null;
     let currentSkdjChart = null;
     const DEFAULT_PARAMS = { checkSumDays: 290, holdStartDays: 5, holdSumDays: 30, thresholdSKDJ: 40 };
@@ -192,7 +193,7 @@
         statBuyCount: document.getElementById('statBuyCount'),
         statWinRate: document.getElementById('statWinRate'),
         statSumDiff: document.getElementById('statSumDiff'),
-        statAvgProfit: document.getElementById('statAvgProfit'),  // 新增
+        statAvgProfit: document.getElementById('statAvgProfit'),
         statLastClose: document.getElementById('statLastClose'),
         statReturnRatio: document.getElementById('statReturnRatio'),
         statSignal: document.getElementById('statSignal'),
@@ -239,7 +240,8 @@
         readParamsFromInputs();
     }
 
-    function analyzeSingleFile(rows, fileName = '') {
+    // 分析单个文件的数据（内部函数，参数为行数组）
+    function analyzeRows(rows, fileName = '') {
         const len = rows.length;
         if (len < 5) return { error: '数据行数不足' };
 
@@ -320,53 +322,38 @@
         };
     }
 
-    function runAnalysisOnAllFiles() {
-        if (!filesData.length) {
-            logMessage('⚠️ 没有数据，请先上传CSV或载入示例。', true);
+    // 运行分析：只针对 currentFileData
+    function runAnalysis() {
+        if (!currentFileData || !currentFileData.rows || currentFileData.rows.length < 5) {
+            logMessage('⚠️ 没有有效数据，请先上传CSV或载入示例。', true);
             return;
         }
         readParamsFromInputs();
         clearLog();
         logMessage(`🔍 开始回测 · 参数: checkSumDays=${params.checkSumDays}, hold=${params.holdStartDays}~${params.holdSumDays}, 阈值=${params.thresholdSKDJ}`);
 
-        let totalSumDays = 0, totalBlSumTrue = 0, totalMaxDiff = 0;
-        let latestClose = null;
-        let latestDate = '';
-        let latestSignalStrict = false;
-        let latestSignal = false;
-        let firstFileSignals = [], firstFileRows = null;
-
-        for (let f = 0; f < filesData.length; f++) {
-            const file = filesData[f];
-            const result = analyzeSingleFile(file.rows, file.name);
-            if (result.error) { logMessage(`❌ ${file.name}: ${result.error}`); continue; }
-
-            totalSumDays += result.sum_Days;
-            totalBlSumTrue += result.blSumTrue;
-            totalMaxDiff += result.sum_maxDiff;
-
-            if (f === 0) {
-                firstFileSignals = result.buySignals;
-                firstFileRows = file.rows;
-                latestClose = result.lastClose;
-                latestDate = result.lastDate;
-                latestSignal = result.finalSignal;
-                latestSignalStrict = result.finalSignalStrict;
-            }
-
-            const winPct = (result.winRate * 100).toFixed(1);
-            logMessage(`📄 ${file.name}  |  定投次数 ${result.blSumTrue} / ${result.sum_Days}  |  <span style='color:red'>盈利百分比 ${winPct}% </span> |  差值 ${result.sum_maxDiff.toFixed(2)}  |  收益比 ${result.returnRatio.toFixed(3)}  |  ${result.finalSignal ? '🎯 金叉' : '⏳ 无金叉'}${result.finalSignalStrict ? ' (K≤阈值)' : ''}`);
+        const file = currentFileData;
+        const result = analyzeRows(file.rows, file.name);
+        if (result.error) {
+            logMessage(`❌ ${file.name}: ${result.error}`, true);
+            return;
         }
 
+        // 更新统计卡片
+        const totalBlSumTrue = result.blSumTrue;
+        const totalSumDays = result.sum_Days;
+        const totalMaxDiff = result.sum_maxDiff;
         const totalWinRate = totalSumDays > 0 ? totalBlSumTrue / totalSumDays : 0;
+        const latestClose = result.lastClose;
         const finalReturnRatio = (latestClose && latestClose > 0) ? totalMaxDiff / latestClose : 0;
-        // 平均收益 = 累计差值 / 定投次数（总触发次数），若为0显示—
         const avgProfit = totalBlSumTrue > 0 ? (totalMaxDiff / totalBlSumTrue) : null;
+        const latestDate = result.lastDate;
+        const latestSignal = result.finalSignal;
+        const latestSignalStrict = result.finalSignalStrict;
 
         el.statBuyCount.textContent = totalBlSumTrue;
         el.statWinRate.textContent = (totalWinRate * 100).toFixed(1) + '%';
         el.statSumDiff.textContent = totalMaxDiff.toFixed(2);
-        // 更新平均收益
         el.statAvgProfit.textContent = avgProfit !== null ? avgProfit.toFixed(2) : '—';
         el.statLastClose.textContent = latestClose !== null ? latestClose.toFixed(2) : '—';
         el.statReturnRatio.textContent = finalReturnRatio.toFixed(3);
@@ -379,6 +366,10 @@
             el.statSignal.classList.add('signal-normal');
         }
 
+        // 日志详情
+        const winPct = (result.winRate * 100).toFixed(1);
+        logMessage(`📄 ${file.name}  |  定投次数 ${result.blSumTrue} / ${result.sum_Days}  |  <span style='color:red'>盈利百分比 ${winPct}% </span> |  差值 ${result.sum_maxDiff.toFixed(2)}  |  收益比 ${result.returnRatio.toFixed(3)}  |  ${result.finalSignal ? '🎯 金叉' : '⏳ 无金叉'}${result.finalSignalStrict ? ' (K≤阈值)' : ''}`);
+
         logMessage(`\n📊 汇总: 定投次数 ${totalBlSumTrue} / 总触发 ${totalSumDays}  |  盈利百分比 ${(totalWinRate * 100).toFixed(1)}%  |  累计差值 ${totalMaxDiff.toFixed(2)}  |  平均收益 ${avgProfit !== null ? avgProfit.toFixed(2) : '—'}  |  当前价格 ${latestClose?.toFixed(2)}  |  收益比 ${finalReturnRatio.toFixed(3)}`);
         if (latestSignalStrict) {
             logMessage(`🔔 最新交易日 (${latestDate}) 满足金叉且 K≤阈值 (${params.thresholdSKDJ}) —— 可以购买`, true);
@@ -388,15 +379,16 @@
             logMessage(`⏳ 最新交易日 (${latestDate}) 无金叉信号`, false);
         }
 
-        el.fileCountDisplay.textContent = filesData.length + ' 文件';
+        // 更新文件计数显示
+        el.fileCountDisplay.textContent = '1 文件';
+        el.fileNameHint.textContent = file.name;
 
-        if (firstFileRows) {
-            if (typeof Chart === 'undefined') {
-                logMessage('❌ 图表库 Chart.js 加载失败，无法绘制曲线。请检查网络或更换 CDN。', true);
-                return;
-            }
-            drawCharts(firstFileRows, firstFileSignals);
+        // 绘制图表
+        if (typeof Chart === 'undefined') {
+            logMessage('❌ 图表库 Chart.js 加载失败，无法绘制曲线。请检查网络或更换 CDN。', true);
+            return;
         }
+        drawCharts(file.rows, result.buySignals);
     }
 
     function drawCharts(rows, buySignals) {
@@ -554,55 +546,66 @@
         return rows;
     }
 
+    // 处理文件上传：只取第一个文件（单文件模式）
     async function handleFileUpload(event) {
         const files = event.target.files;
-        if (!files.length) return;
-        for (const file of files) {
+        if (!files || files.length === 0) return;
+
+        // 只处理第一个文件，忽略其他
+        const file = files[0];
+        // 清空 input 以便同一文件可以再次选择（可选）
+        // event.target.value = ''; // 但清空会导致无法再次选同一文件，这里保留
+
+        try {
             const text = await file.text();
             const rows = parseCSV(text);
-            if (rows.length < 5) { logMessage(`❌ 文件 ${file.name} 有效数据不足 (${rows.length}行)`, true); continue; }
-            filesData.push({ name: file.name, rows });
+            if (rows.length < 5) {
+                logMessage(`❌ 文件 ${file.name} 有效数据不足 (${rows.length}行)`, true);
+                // 清空当前数据？为了不残留旧数据，可选择清空或保留。这里保留旧数据（如果之前有）
+                return;
+            }
+            // 用新文件替换当前数据
+            currentFileData = { name: file.name, rows };
             logMessage(`✅ 已加载: ${file.name} (${rows.length} 行)`);
+            el.fileNameHint.textContent = file.name;
+            el.fileCountDisplay.textContent = '1 文件';
+            runAnalysis();
+        } catch (err) {
+            logMessage(`❌ 读取文件失败: ${err.message}`, true);
         }
-        el.fileNameHint.textContent = filesData.map(f => f.name).join(', ');
-        el.fileCountDisplay.textContent = filesData.length + ' 文件';
-        runAnalysisOnAllFiles();
     }
 
+    // 生成示例数据（单个文件）
     function generateDemoData() {
-        const demoFiles = [];
-        for (let f = 0; f < 2; f++) {
-            const rows = [];
-            let price = 100 + f * 20;
-            let K = 30 + f * 5;
-            let D = 30 + f * 5;
-            const startDate = new Date(2020, 0, 1);
-            for (let i = 0; i < 1600; i++) {
-                const date = new Date(startDate);
-                date.setDate(startDate.getDate() + i);
-                const dateStr = date.toISOString().slice(0, 10);
-                const change = (Math.random() - 0.49) * 2.2;
-                price = Math.max(5, price + change);
-                const open = price + (Math.random() - 0.5) * 1.5;
-                const close = price + (Math.random() - 0.5) * 1.5;
-                K += (Math.random() - 0.5) * 6;
-                D += (Math.random() - 0.5) * 5;
-                K = Math.min(100, Math.max(0, K));
-                D = Math.min(100, Math.max(0, D));
-                if (Math.random() < 0.03) K += 8;
-                if (Math.random() < 0.03) D -= 6;
-                K = Math.min(100, Math.max(0, K));
-                D = Math.min(100, Math.max(0, D));
-                rows.push({ date: dateStr, open: parseFloat(open.toFixed(2)), close: parseFloat(close.toFixed(2)), SKDJK: parseFloat(K.toFixed(2)), SKDJD: parseFloat(D.toFixed(2)) });
-            }
-            demoFiles.push({ name: `demo_stock_${f + 1}.csv`, rows });
+        const rows = [];
+        let price = 100;
+        let K = 35;
+        let D = 35;
+        const startDate = new Date(2020, 0, 1);
+        for (let i = 0; i < 1600; i++) {
+            const date = new Date(startDate);
+            date.setDate(startDate.getDate() + i);
+            const dateStr = date.toISOString().slice(0, 10);
+            const change = (Math.random() - 0.49) * 2.2;
+            price = Math.max(5, price + change);
+            const open = price + (Math.random() - 0.5) * 1.5;
+            const close = price + (Math.random() - 0.5) * 1.5;
+            K += (Math.random() - 0.5) * 6;
+            D += (Math.random() - 0.5) * 5;
+            K = Math.min(100, Math.max(0, K));
+            D = Math.min(100, Math.max(0, D));
+            if (Math.random() < 0.03) K += 8;
+            if (Math.random() < 0.03) D -= 6;
+            K = Math.min(100, Math.max(0, K));
+            D = Math.min(100, Math.max(0, D));
+            rows.push({ date: dateStr, open: parseFloat(open.toFixed(2)), close: parseFloat(close.toFixed(2)), SKDJK: parseFloat(K.toFixed(2)), SKDJD: parseFloat(D.toFixed(2)) });
         }
-        filesData = demoFiles;
-        el.fileNameHint.textContent = demoFiles.map(f => f.name).join(', ');
-        el.fileCountDisplay.textContent = filesData.length + ' 文件';
+        currentFileData = { name: 'demo_stock.csv', rows };
+        el.fileNameHint.textContent = 'demo_stock.csv';
+        el.fileCountDisplay.textContent = '1 文件';
         clearLog();
-        logMessage('📂 已载入示例数据 (2 只股票，各1600个交易日)');
-        runAnalysisOnAllFiles();
+        logMessage('📂 已载入示例数据 (1 只股票，1600个交易日)');
+        runAnalysis();
     }
 
     function bindRangeDisplay(input, valSpan) {
@@ -617,14 +620,17 @@
     el.loadDemoBtn.addEventListener('click', generateDemoData);
     el.resetParamsBtn.addEventListener('click', () => { resetParams(); logMessage('参数已重置为默认值'); });
     el.runAnalysisBtn.addEventListener('click', () => {
-        if (!filesData.length) { logMessage('⚠️ 请先加载CSV文件或点击「载入示例数据」', true); return; }
-        runAnalysisOnAllFiles();
+        if (!currentFileData || !currentFileData.rows || currentFileData.rows.length < 5) {
+            logMessage('⚠️ 请先加载CSV文件或点击「载入示例数据」', true);
+            return;
+        }
+        runAnalysis();
     });
 
     syncParamDisplays();
     readParamsFromInputs();
     clearLog();
-    logMessage('📌 就绪 · 上传CSV或点击「载入示例数据」开始回测');
+    logMessage('📌 就绪 · 上传单个CSV或点击「载入示例数据」开始回测');
     logMessage('ℹ️ CSV需包含列: date, open, close, SKDJK, SKDJD (不区分大小写)');
     window.addEventListener('load', () => {
         if (typeof Chart === 'undefined') logMessage('⚠️ Chart.js 未加载，图表将无法显示。请检查网络或更换 CDN。', true);
