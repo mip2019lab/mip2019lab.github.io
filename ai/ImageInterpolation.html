@@ -303,7 +303,7 @@
 
         <div class="note">
             <span>✨ 拖动滑动条实时调整放大倍数 (1× ~ 6×)</span>
-            <span class="badge">滑动条调节 · 实时重绘 · 白色背景</span>
+            <span class="badge">1个三角形 · 1个正方形 · 1个圆形</span>
         </div>
     </div>
 
@@ -330,36 +330,42 @@
             }
             updateCanvasSize();
 
-            // ---------- 1. 绘制默认图案 ----------
+            // ---------- 1. 绘制默认图案 (三角形 + 正方形 + 圆形) ----------
             function drawDefaultPattern() {
                 const ctx = origCtx;
                 ctx.clearRect(0, 0, SIZE, SIZE);
 
-                // 背景渐变
-                const bgGrad = ctx.createRadialGradient(30, 30, 10, 80, 80, 100);
+                // 背景渐变 (保留，使图案更美观)
+                const bgGrad = ctx.createRadialGradient(255, 255, 255, 255, 255, 255);
                 bgGrad.addColorStop(0, '#1e2b3c');
                 bgGrad.addColorStop(0.7, '#121b24');
                 bgGrad.addColorStop(1, '#0b1117');
                 ctx.fillStyle = bgGrad;
                 ctx.fillRect(0, 0, SIZE, SIZE);
 
-                // 彩色棋盘格
-                const cellSize = 8;
-                for (let y = 0; y < SIZE; y += cellSize) {
-                    for (let x = 0; x < SIZE; x += cellSize) {
-                        const r = (x * 3 + y * 5) % 256;
-                        const g = (x * 7 + y * 2) % 256;
-                        const b = (x * 11 + y * 13) % 256;
-                        if ((Math.floor(x / cellSize) + Math.floor(y / cellSize)) % 2 === 0) {
-                            ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-                        } else {
-                            ctx.fillStyle = `rgb(${b}, ${r}, ${g})`;
-                        }
-                        ctx.fillRect(x, y, cellSize, cellSize);
-                    }
-                }
+                // ---------- 替换彩色棋盘格为：1个三角形、1个正方形、1个圆形 ----------
+                // 1. 三角形 (红色, 等边三角形朝上)
+                ctx.fillStyle = '#ff3366';
+                ctx.beginPath();
+                // 顶点坐标：顶部 (64, 20), 左下 (30, 80), 右下 (98, 80)
+                ctx.moveTo(64, 20);
+                ctx.lineTo(30, 80);
+                ctx.lineTo(98, 80);
+                ctx.closePath();
+                ctx.fill();
 
-                // 白线
+                // 2. 正方形 (绿色, 居中偏右下)
+                ctx.fillStyle = '#00f';
+                ctx.fillRect(80, 60, 28, 28);  // 正方形 28x28
+
+                // 3. 圆形 (黄色, 居中偏左上)
+                ctx.fillStyle = '#0f0';
+                ctx.beginPath();
+                ctx.arc(40, 40, 16, 0, Math.PI * 2);
+                ctx.fill();
+
+                // ---------- 保留其余装饰元素 (白线、对角线、随机白点、文字) ----------
+                // 白线 (十字)
                 ctx.strokeStyle = '#ffffff';
                 ctx.lineWidth = 1;
                 ctx.beginPath();
@@ -378,28 +384,14 @@
                 ctx.strokeStyle = '#ffaa00';
                 ctx.stroke();
 
-                // 随机白点
-                ctx.fillStyle = '#ffffff';
-                for (let i = 0; i < 80; i++) {
-                    const px = Math.floor(Math.random() * SIZE);
-                    const py = Math.floor(Math.random() * SIZE);
-                    ctx.fillRect(px, py, 1, 1);
-                }
-
-                // 3个小方块
-                ctx.fillStyle = '#ff3366';
-                ctx.fillRect(10, 10, 8, 8);
-                ctx.fillStyle = '#33ff99';
-                ctx.fillRect(80, 70, 10, 10);
-                ctx.fillStyle = '#ffcc00';
-                ctx.fillRect(50, 20, 6, 6);
+               
 
                 // 文字
                 ctx.font = 'bold 12px "Courier New", monospace';
-                ctx.fillStyle = '#ffffff';
+                ctx.fillStyle = '#666';
                 ctx.shadowColor = '#000000';
                 ctx.shadowBlur = 2;
-                ctx.fillText('PIXEL', 20, 100);
+                ctx.fillText('图像不插值', 20, 100);
                 ctx.shadowBlur = 0;
                 ctx.shadowColor = 'transparent';
             }
