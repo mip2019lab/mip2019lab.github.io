@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>稀疏彩点放大 · 上传图片 · 白色背景点阵</title>
+    <title>稀疏彩点放大 · 可调倍数 · 上传图片</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -46,21 +46,25 @@
             padding: 6px 18px;
             border-radius: 40px;
         }
-        .upload-area {
+        .controls {
             display: flex;
+            flex-wrap: wrap;
             justify-content: center;
             align-items: center;
-            gap: 16px;
+            gap: 24px;
             margin-bottom: 22px;
-            flex-wrap: wrap;
+            padding: 8px 16px;
+            background: #131a22;
+            border-radius: 60px;
+            border: 1px solid #2a3440;
         }
         .upload-btn {
             background: #2a3a4a;
             color: #eef3fc;
             border: 1px solid #3e5266;
-            padding: 10px 24px;
+            padding: 8px 20px;
             border-radius: 40px;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
             font-weight: 500;
             cursor: pointer;
             transition: all 0.2s ease;
@@ -75,21 +79,17 @@
             transform: translateY(-1px);
             box-shadow: 0 6px 14px rgba(0,0,0,0.4);
         }
-        .upload-btn:active {
-            transform: translateY(0);
-        }
+        .upload-btn:active { transform: translateY(0); }
         .upload-btn svg {
-            width: 18px;
-            height: 18px;
+            width: 16px;
+            height: 16px;
             fill: none;
             stroke: currentColor;
             stroke-width: 2;
             stroke-linecap: round;
             stroke-linejoin: round;
         }
-        #fileInput {
-            display: none;
-        }
+        #fileInput { display: none; }
         .file-name {
             color: #8a9aab;
             font-size: 0.85rem;
@@ -97,10 +97,77 @@
             padding: 6px 16px;
             border-radius: 30px;
             border: 1px solid #2e3846;
-            max-width: 280px;
+            max-width: 200px;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+        }
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            color: #b6c4d6;
+            font-size: 0.9rem;
+            background: #1a212a;
+            padding: 6px 18px 6px 20px;
+            border-radius: 40px;
+            border: 1px solid #2e3846;
+        }
+        .slider-group label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        #scaleSlider {
+            width: 180px;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #2e3e4e;
+            border-radius: 10px;
+            outline: none;
+            cursor: pointer;
+        }
+        #scaleSlider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #4a9eff;
+            border: 2px solid #eef3fc;
+            box-shadow: 0 0 8px rgba(74,158,255,0.8);
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+        #scaleSlider::-webkit-slider-thumb:hover { transform: scale(1.15); }
+        #scaleSlider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #4a9eff;
+            border: 2px solid #eef3fc;
+            box-shadow: 0 0 8px rgba(74,158,255,0.8);
+            cursor: pointer;
+            border: none;
+        }
+        #scaleSlider::-moz-range-track {
+            background: #2e3e4e;
+            height: 6px;
+            border-radius: 10px;
+        }
+        #scaleValue {
+            display: inline-block;
+            min-width: 40px;
+            text-align: center;
+            font-weight: 700;
+            color: #4a9eff;
+            background: #0a1118;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+            border: 1px solid #334052;
         }
         .canvas-container {
             display: flex;
@@ -135,9 +202,13 @@
             border-radius: 12px;
             box-shadow: 0 0 0 2px #2b3543, 0 8px 16px rgba(0,0,0,0.6);
             background: #ffffff;
+            max-width: 512px;
+            max-height: 512px;
         }
         #originalCanvas {
             background: #12171e;
+            width: 128px;
+            height: 128px;
         }
         .note {
             margin-top: 28px;
@@ -188,22 +259,30 @@
 </head>
 <body>
     <div class="card">
-        <h2>🎨 彩色点阵 · 上传图片 · 白色背景</h2>
+        <h2>🎨 彩色点阵 · 可调放大倍数</h2>
         <div style="text-align: center;">
-            <span class="sub">放大 4 倍 · 保留原始颜色 · 单点映射 · 白色空隙</span>
+            <span class="sub">上传图片 · 滑动调节倍数 · 白色背景 · 保留原色</span>
         </div>
 
-        <div class="upload-area">
+        <div class="controls">
             <label class="upload-btn" for="fileInput">
                 <svg viewBox="0 0 24 24">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="17 8 12 3 7 8" />
                     <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
-                上传本地图片
+                上传图片
             </label>
             <input type="file" id="fileInput" accept="image/*">
             <span class="file-name" id="fileName">未选择文件 · 使用默认图案</span>
+
+            <div class="slider-group">
+                <label>
+                    <span>🔍 放大倍数</span>
+                    <input type="range" id="scaleSlider" min="2" max="8" value="4" step="1">
+                </label>
+                <span id="scaleValue">4×</span>
+            </div>
         </div>
         
         <div class="canvas-container">
@@ -213,7 +292,7 @@
             </div>
             <div class="canvas-box">
                 <canvas id="sparseCanvas" width="512" height="512"></canvas>
-                <p>放大 4 倍 · 彩色点阵 (白色背景)</p>
+                <p id="scaledLabel">放大 4 倍 · 彩色点阵 (白色背景)</p>
             </div>
         </div>
 
@@ -223,8 +302,8 @@
         </div>
 
         <div class="note">
-            <span>✨ 每个原始像素的颜色被保留，绘制在放大后 4×4 区域的 <code>左上角 (0,0)</code></span>
-            <span class="badge">支持上传图片 · 白色背景 · 颜色不变</span>
+            <span>✨ 拖动滑动条实时调整放大倍数 (2× ~ 8×)</span>
+            <span class="badge">滑动条调节 · 实时重绘 · 白色背景</span>
         </div>
     </div>
 
@@ -236,15 +315,22 @@
             const sparseCtx = sparseCanvas.getContext('2d');
             const fileInput = document.getElementById('fileInput');
             const fileNameEl = document.getElementById('fileName');
+            const scaleSlider = document.getElementById('scaleSlider');
+            const scaleValue = document.getElementById('scaleValue');
+            const scaledLabel = document.getElementById('scaledLabel');
 
             const SIZE = 128;
-            const SCALE = 4;
-            const SCALED_SIZE = SIZE * SCALE; // 512
+            let currentScale = 4;          // 当前放大倍数
+            let currentImage = null;       // 当前上传的图片对象 (null 表示默认图案)
 
-            sparseCanvas.width = SCALED_SIZE;
-            sparseCanvas.height = SCALED_SIZE;
+            // 初始化画布尺寸
+            function updateCanvasSize() {
+                sparseCanvas.width = SIZE * currentScale;
+                sparseCanvas.height = SIZE * currentScale;
+            }
+            updateCanvasSize();
 
-            // ---------- 1. 绘制默认图案 (彩色，包含3个小方块) ----------
+            // ---------- 1. 绘制默认图案 ----------
             function drawDefaultPattern() {
                 const ctx = origCtx;
                 ctx.clearRect(0, 0, SIZE, SIZE);
@@ -257,7 +343,7 @@
                 ctx.fillStyle = bgGrad;
                 ctx.fillRect(0, 0, SIZE, SIZE);
 
-                // 彩色棋盘格 (每个格子 8x8)
+                // 彩色棋盘格
                 const cellSize = 8;
                 for (let y = 0; y < SIZE; y += cellSize) {
                     for (let x = 0; x < SIZE; x += cellSize) {
@@ -273,28 +359,26 @@
                     }
                 }
 
-                // 1px 宽度的白线
+                // 白线
                 ctx.strokeStyle = '#ffffff';
                 ctx.lineWidth = 1;
                 ctx.beginPath();
                 ctx.moveTo(0, 64);
                 ctx.lineTo(128, 64);
                 ctx.stroke();
-
                 ctx.beginPath();
                 ctx.moveTo(64, 0);
                 ctx.lineTo(64, 128);
                 ctx.stroke();
 
-                // 对角线 1px 黄色线
+                // 黄色对角线
                 ctx.beginPath();
                 ctx.moveTo(0, 0);
                 ctx.lineTo(128, 128);
                 ctx.strokeStyle = '#ffaa00';
-                ctx.lineWidth = 1;
                 ctx.stroke();
 
-                // 随机白色小点
+                // 随机白点
                 ctx.fillStyle = '#ffffff';
                 for (let i = 0; i < 80; i++) {
                     const px = Math.floor(Math.random() * SIZE);
@@ -320,17 +404,26 @@
                 ctx.shadowColor = 'transparent';
             }
 
-            // ---------- 2. 核心：白色背景 + 保留原始颜色的稀疏点阵 ----------
+            // ---------- 2. 核心：白色背景 + 保留原始颜色的稀疏点阵 (使用 currentScale) ----------
             function drawSparseColorDotsOnWhite() {
-                // 白色背景填充空隙
-                sparseCtx.clearRect(0, 0, SCALED_SIZE, SCALED_SIZE);
+                const scale = currentScale;
+                const scaledSize = SIZE * scale;
+
+                // 确保画布尺寸正确 (以防万一)
+                if (sparseCanvas.width !== scaledSize) {
+                    sparseCanvas.width = scaledSize;
+                    sparseCanvas.height = scaledSize;
+                }
+
+                // 白色背景
+                sparseCtx.clearRect(0, 0, scaledSize, scaledSize);
                 sparseCtx.fillStyle = '#ffffff';
-                sparseCtx.fillRect(0, 0, SCALED_SIZE, SCALED_SIZE);
+                sparseCtx.fillRect(0, 0, scaledSize, scaledSize);
 
                 // 获取原始图像数据
                 const origData = origCtx.getImageData(0, 0, SIZE, SIZE).data;
 
-                // 遍历原始图像的每个像素
+                // 遍历每个原始像素
                 for (let y = 0; y < SIZE; y++) {
                     for (let x = 0; x < SIZE; x++) {
                         const idx = (y * SIZE + x) * 4;
@@ -339,10 +432,9 @@
                         const b = origData[idx + 2];
                         const a = origData[idx + 3];
 
-                        // 仅当原始像素不透明 (或有一定不透明度) 时绘制
                         if (a > 0) {
-                            const destX = x * SCALE;
-                            const destY = y * SCALE;
+                            const destX = x * scale;
+                            const destY = y * scale;
                             sparseCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a / 255})`;
                             sparseCtx.fillRect(destX, destY, 1, 1);
                         }
@@ -350,7 +442,27 @@
                 }
             }
 
-            // ---------- 3. 上传图片处理 ----------
+            // ---------- 3. 根据当前状态 (图片/默认 + 倍数) 重绘全部 ----------
+            function redrawAll() {
+                // 更新画布尺寸
+                updateCanvasSize();
+                // 如果当前有上传的图片，重新绘制原始画布
+                if (currentImage) {
+                    origCtx.clearRect(0, 0, SIZE, SIZE);
+                    origCtx.fillStyle = '#12171e';
+                    origCtx.fillRect(0, 0, SIZE, SIZE);
+                    origCtx.drawImage(currentImage, 0, 0, SIZE, SIZE);
+                } else {
+                    drawDefaultPattern();
+                }
+                // 重新生成稀疏点阵
+                drawSparseColorDotsOnWhite();
+                // 更新标签
+                scaledLabel.textContent = `放大 ${currentScale} 倍 · 彩色点阵 (白色背景)`;
+                scaleValue.textContent = currentScale + '×';
+            }
+
+            // ---------- 4. 上传图片处理 ----------
             function handleImageUpload(file) {
                 if (!file || !file.type.startsWith('image/')) {
                     alert('请选择有效的图片文件。');
@@ -361,21 +473,11 @@
                 reader.onload = function(e) {
                     const img = new Image();
                     img.onload = function() {
-                        // 将图片绘制到 128x128 原始画布上（拉伸/压缩以适配）
-                        origCtx.clearRect(0, 0, SIZE, SIZE);
-                        // 为了更好显示，先填充深色背景（避免透明区域干扰）
-                        origCtx.fillStyle = '#12171e';
-                        origCtx.fillRect(0, 0, SIZE, SIZE);
-                        // 保持宽高比缩放？为了简单且确保填满，直接拉伸到 128x128
-                        // 注意：如果希望保持宽高比，可以计算裁剪，但这里为了效果直接拉伸
-                        origCtx.drawImage(img, 0, 0, SIZE, SIZE);
-
-                        // 重新生成稀疏点阵
-                        drawSparseColorDotsOnWhite();
-
+                        currentImage = img;   // 保存图片对象
+                        redrawAll();          // 重绘 (会绘制图片到原始画布并生成点阵)
                         // 更新文件名显示
-                        fileNameEl.textContent = file.name.length > 30 
-                            ? file.name.substring(0, 27) + '…' 
+                        fileNameEl.textContent = file.name.length > 22 
+                            ? file.name.substring(0, 19) + '…' 
                             : file.name;
                     };
                     img.onerror = function() {
@@ -386,28 +488,33 @@
                 reader.readAsDataURL(file);
             }
 
-            // 监听文件选择
+            // 文件选择事件
             fileInput.addEventListener('change', function(event) {
                 const file = event.target.files[0];
                 if (file) {
                     handleImageUpload(file);
                 }
-                // 重置 input 的值，以便再次选择同一文件时也能触发 change
-                fileInput.value = '';
+                fileInput.value = ''; // 允许再次选择同一文件
             });
 
-            // 也可以支持拖拽上传（可选），这里不添加避免复杂
+            // ---------- 5. 滑动条事件 ----------
+            scaleSlider.addEventListener('input', function() {
+                const newScale = parseInt(this.value, 10);
+                if (newScale === currentScale) return;
+                currentScale = newScale;
+                redrawAll();
+            });
 
-            // ---------- 4. 初始化 ----------
+            // ---------- 6. 初始化 ----------
             // 绘制默认图案
             drawDefaultPattern();
-            // 生成默认图案的稀疏点阵
+            // 生成默认点阵 (currentScale = 4)
             drawSparseColorDotsOnWhite();
-
             // 初始化文件名显示
             fileNameEl.textContent = '未选择文件 · 使用默认图案';
-
-            // 页面加载后，如果用户再次点击上传但取消，没有任何影响
+            // 初始化标签
+            scaleValue.textContent = currentScale + '×';
+            scaledLabel.textContent = `放大 ${currentScale} 倍 · 彩色点阵 (白色背景)`;
         })();
     </script>
 </body>
