@@ -279,9 +279,9 @@
             <div class="slider-group">
                 <label>
                     <span>🔍 放大倍数</span>
-                    <input type="range" id="scaleSlider" min="2" max="8" value="4" step="1">
+                    <input type="range" id="scaleSlider" min="1" max="6" value="2" step="1">
                 </label>
-                <span id="scaleValue">4×</span>
+                <span id="scaleValue">2×</span>
             </div>
         </div>
         
@@ -291,8 +291,8 @@
                 <p>原始小图 · 128×128</p>
             </div>
             <div class="canvas-box">
-                <canvas id="sparseCanvas" width="512" height="512"></canvas>
-                <p id="scaledLabel">放大 4 倍 · 彩色点阵 (白色背景)</p>
+                <canvas id="sparseCanvas" width="256" height="256"></canvas>
+                <p id="scaledLabel">放大 2 倍 · 彩色点阵 (白色背景)</p>
             </div>
         </div>
 
@@ -302,7 +302,7 @@
         </div>
 
         <div class="note">
-            <span>✨ 拖动滑动条实时调整放大倍数 (2× ~ 8×)</span>
+            <span>✨ 拖动滑动条实时调整放大倍数 (1× ~ 6×)</span>
             <span class="badge">滑动条调节 · 实时重绘 · 白色背景</span>
         </div>
     </div>
@@ -320,7 +320,7 @@
             const scaledLabel = document.getElementById('scaledLabel');
 
             const SIZE = 128;
-            let currentScale = 4;          // 当前放大倍数
+            let currentScale = 2;          // 当前放大倍数 (默认 2×，范围 1~6)
             let currentImage = null;       // 当前上传的图片对象 (null 表示默认图案)
 
             // 初始化画布尺寸
@@ -409,7 +409,6 @@
                 const scale = currentScale;
                 const scaledSize = SIZE * scale;
 
-                // 确保画布尺寸正确 (以防万一)
                 if (sparseCanvas.width !== scaledSize) {
                     sparseCanvas.width = scaledSize;
                     sparseCanvas.height = scaledSize;
@@ -444,9 +443,7 @@
 
             // ---------- 3. 根据当前状态 (图片/默认 + 倍数) 重绘全部 ----------
             function redrawAll() {
-                // 更新画布尺寸
                 updateCanvasSize();
-                // 如果当前有上传的图片，重新绘制原始画布
                 if (currentImage) {
                     origCtx.clearRect(0, 0, SIZE, SIZE);
                     origCtx.fillStyle = '#12171e';
@@ -455,9 +452,7 @@
                 } else {
                     drawDefaultPattern();
                 }
-                // 重新生成稀疏点阵
                 drawSparseColorDotsOnWhite();
-                // 更新标签
                 scaledLabel.textContent = `放大 ${currentScale} 倍 · 彩色点阵 (白色背景)`;
                 scaleValue.textContent = currentScale + '×';
             }
@@ -473,9 +468,8 @@
                 reader.onload = function(e) {
                     const img = new Image();
                     img.onload = function() {
-                        currentImage = img;   // 保存图片对象
-                        redrawAll();          // 重绘 (会绘制图片到原始画布并生成点阵)
-                        // 更新文件名显示
+                        currentImage = img;
+                        redrawAll();
                         fileNameEl.textContent = file.name.length > 22 
                             ? file.name.substring(0, 19) + '…' 
                             : file.name;
@@ -494,7 +488,7 @@
                 if (file) {
                     handleImageUpload(file);
                 }
-                fileInput.value = ''; // 允许再次选择同一文件
+                fileInput.value = '';
             });
 
             // ---------- 5. 滑动条事件 ----------
@@ -506,13 +500,9 @@
             });
 
             // ---------- 6. 初始化 ----------
-            // 绘制默认图案
             drawDefaultPattern();
-            // 生成默认点阵 (currentScale = 4)
             drawSparseColorDotsOnWhite();
-            // 初始化文件名显示
             fileNameEl.textContent = '未选择文件 · 使用默认图案';
-            // 初始化标签
             scaleValue.textContent = currentScale + '×';
             scaledLabel.textContent = `放大 ${currentScale} 倍 · 彩色点阵 (白色背景)`;
         })();
