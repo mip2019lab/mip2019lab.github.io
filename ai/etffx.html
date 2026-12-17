@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>SKDJ CSV 回测工具</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel2: #263244;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #facc15;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 {
+    font-size: 14px;
+    margin: 0 0 14px;
+    color: var(--accent);
+    letter-spacing: .5px;
+  }
+
+  .file-row { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+  input[type=file] {
+    flex: 1;
+    background: var(--panel2);
+    border: 1px solid #475569;
+    border-radius: 8px;
+    color: var(--text);
+    padding: 8px;
+    font-size: 13px;
+  }
+  .file-name { font-size: 12px; color: var(--muted); margin-bottom: 12px; word-break: break-all; }
+
+  .slider-block { margin-bottom: 18px; }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+  .slider-head .val {
+    color: var(--yellow);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .btn-row { display: flex; gap: 10px; margin-top: 8px; }
+  button {
+    flex: 1;
+    background: var(--accent);
+    color: #0b1220;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  button.secondary {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid #475569;
+  }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+  .stat { background: var(--panel2); border-radius: 8px; padding: 10px 12px; }
+  .stat .label { font-size: 12px; color: var(--muted); }
+  .stat .value { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat .value.green { color: var(--green); }
+  .stat .value.red { color: var(--red); }
+  .stat .value.yellow { color: var(--red); }
+
+  .signal {
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .signal.ok { background: #052e16; border: 1px solid #166534; color: #86efac; }
+  .signal.info { background: #0c2a3a; border: 1px solid #155e75; color: #7dd3fc; }
+  .signal.warn { background: #3b2f0b; border: 1px solid #854d0e; color: #fd8a9d; }
+
+  .header-debug {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    background: #111827;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px;
+    line-height: 1.6;
+    word-break: break-all;
+  }
+
+  .table-wrap { overflow: auto; max-height: 420px; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #334155; text-align: right; white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--panel2); color: var(--accent); font-weight: 600; }
+  td:first-child, th:first-child { text-align: left; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .err { color: var(--red); font-size: 13px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SKDJ CSV 回测工具</h1>
+  <div class="sub">读取 CSV（如 160723.csv），滑动条实时调节参数，按 Python 原逻辑计算回测指标</div>
+
+  <div class="grid">
+    <!-- 左：参数 -->
+    <div class="card">
+      <h2>① 选择 CSV 文件</h2>
+      <div class="file-row">
+        <input type="file" id="fileInput" accept=".csv,.txt">
+      </div>
+      <div class="file-name" id="fileName">未选择文件</div>
+
+      <h2>② 参数设置</h2>
+
+      <div class="slider-block">
+        <div class="slider-head">
+          <span>checkDaysNum（检查天数）</span>
+          <span class="val" id="checkDaysNumVal">260</span>
+        </div>
+        <input type="range" id="checkDaysNum" min="30" max="600" step="10" value="260">
+        <div class="hint">回测起始位置 = 总行数 - checkDaysNum（若大于总行数则从第 3 行开始）</div>
+      </div>
+
+      <div class="slider-block">
+        <div class="slider-head">
+          <span>skdjThreshold（SKDJK 上限）</span>
+          <span class="val" id="skdjThresholdVal">40</span>
+        </div>
+        <input type="range" id="skdjThreshold" min="5" max="90" step="1" value="40">
+        <div class="hint">买入条件要求 SKDJK ≤ 该阈值</div>
+      </div>
+
+      <div class="slider-block">
+        <div class="slider-head">
+          <span>hold_DaysNum（第n天收盘价卖出）</span>
+          <span class="val" id="hold_DaysNumVal">3</span>
+        </div>
+        <input type="range" id="hold_DaysNum" min="1" max="20" step="1" value="3">
+        <div class="hint">买入后第 hold_DaysNum 行取 max(close, open) 作为卖出价</div>
+      </div>
+
+      <div class="btn-row">
+        <button id="runBtn" disabled>重新计算</button>
+        <button id="resetBtn" class="secondary">恢复默认</button>
+      </div>
+      <div class="err" id="errMsg"></div>
+
+      <div class="header-debug" id="headerDebug">表头映射：尚未解析</div>
+    </div>
+
+    <!-- 右：结果 -->
+    <div class="card">
+      <h2>③ 回测结果</h2>
+      <div class="stats">
+        <div class="stat"><div class="label">定投次数</div><div class="value" id="sumDays">-</div></div>
+        <div class="stat"><div class="label">盈利次数</div><div class="value" id="blSumTrue">-</div></div>
+        <div class="stat"><div class="label">盈利百分比</div><div class="value yellow" id="winRate">-</div></div>
+        <div class="stat"><div class="label">总收益（价差累计）</div><div class="value" id="sumBuySoldDiff">-</div></div>
+        <div class="stat"><div class="label">收益比（总收益 / 最新收盘）</div><div class="value" id="profitRatio">-</div></div>
+        <div class="stat"><div class="label">最新收盘价</div><div class="value" id="lastClose">-</div></div>
+      </div>
+
+      <div class="signal info" id="signalBox">请先选择 CSV 文件。</div>
+
+      <h2 style="margin-top:20px;">④ 交易明细</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>date</th>
+              <th>open</th>
+              <th>close</th>
+              <th>买入价</th>
+              <th>卖出价</th>
+              <th>价差</th>
+              <th>SKDJK</th>
+              <th>SKDJD</th>
+            </tr>
+          </thead>
+          <tbody id="tradeBody">
+            <tr><td colspan="8" style="text-align:center;color:#64748b;">暂无数据</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let rawRows = [];
+const $ = (id) => document.getElementById(id);
+
+function fmt(n, digits = 4) {
+  if (n === null || n === undefined || Number.isNaN(n)) return '-';
+  return Number(n).toFixed(digits);
+}
+
+/* ========== 字段清理 ========== */
+function cleanFieldName(raw) {
+  if (raw == null) return '';
+  let s = String(raw);
+
+  // 去 BOM、零宽、NBSP、控制字符
+  s = s.replace(/[\uFEFF\u200B-\u200D\u2060\u00A0\u0000-\u001F\u007F]/g, '');
+
+  // 全角转半角
+  s = s.replace(/[\uFF01-\uFF5E]/g, ch =>
+    String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)
+  );
+  s = s.replace(/\u3000/g, ' ');
+
+  // 去所有空白
+  s = s.replace(/\s+/g, '');
+
+  // 小写化，统一分隔符
+  s = s.toLowerCase().replace(/[·•、，,;；]/g, '.');
+
+  return s;
+}
+
+/* ========== 列定位 ========== */
+function findColumns(headerLine) {
+  let cols = headerLine.split(',').map(s => s.trim());
+  if (cols.length < 3) cols = headerLine.split('\t').map(s => s.trim());
+
+  const cleaned = cols.map(cleanFieldName);
+
+  const pick = (candidates) => {
+    for (let i = 0; i < cleaned.length; i++) {
+      for (const c of candidates) {
+        if (cleaned[i] === c) return i;
+      }
+    }
+    for (let i = 0; i < cleaned.length; i++) {
+      for (const c of candidates) {
+        if (c && cleaned[i].includes(c)) return i;
+      }
+    }
+    return -1;
+  };
+
+  const map = {
+    date:  pick(['date', '时间', '日期', 'trade_date', 'time']),
+    open:  pick(['open', '开盘', '开盘价']),
+    high:  pick(['high', '最高', '最高价']),
+    low:   pick(['low', '最低', '最低价']),
+    close: pick(['close', '收盘', '收盘价']),
+    volume:pick(['volume', 'vol', '成交量']),
+    k:     pick(['skdjk', 'skdj.k', 'skdj_k', 'k', 'k值']),
+    d:     pick(['skdjd', 'skdj.d', 'skdj_d', 'd', 'd值'])
+  };
+
+  return { map, cleaned, rawCols: cols };
+}
+
+/* ========== CSV 文本解析 ========== */
+function parseTextData(text) {
+  // 去 BOM
+  text = text.replace(/^\uFEFF/, '');
+
+  const lines = text.replace(/\r/g, '').split('\n')
+    .map(l => l.trimEnd())
+    .filter(l => l.trim() !== '');
+
+  if (lines.length < 2) throw new Error('文件内容过少');
+
+  // 找表头行：包含 date 或 时间 或 SKDJ
+  let headerIdx = -1;
+  for (let i = 0; i < Math.min(lines.length, 30); i++) {
+    const l = lines[i];
+    if (/(date|时间|日期)/i.test(l) && /(close|收盘|open|开盘|skdj)/i.test(l)) {
+      headerIdx = i;
+      break;
+    }
+  }
+  if (headerIdx < 0) headerIdx = 0;
+
+  const { map, cleaned, rawCols } = findColumns(lines[headerIdx]);
+
+  const dbg = $('headerDebug');
+  if (dbg) {
+    dbg.innerHTML =
+      `原始表头：${rawCols.map((c, i) => `[${i}] ${c}`).join(' | ')}<br>` +
+      `清理后：${cleaned.join(' | ')}<br>` +
+      `映射：date=${map.date}, open=${map.open}, high=${map.high}, low=${map.low}, close=${map.close}, volume=${map.volume}, k=${map.k}, d=${map.d}`;
+  }
+
+  if (map.date < 0 || map.open < 0 || map.close < 0 || map.k < 0 || map.d < 0) {
+    throw new Error('列识别失败，请查看“表头映射”调试信息');
+  }
+
+  const maxNeed = Math.max(map.date, map.open, map.close, map.k, map.d);
+  const rows = [];
+
+  for (let i = headerIdx + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim()) continue;
+
+    const parts = line.split(',').map(s => s.trim());
+    if (parts.length <= maxNeed) continue;
+
+    const dateStr = parts[map.date];
+    if (!/\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}/.test(dateStr)) continue;
+
+    const num = (idx) => {
+      if (idx < 0 || idx >= parts.length) return NaN;
+      const v = parts[idx].replace(/,/g, '').replace(/%/g, '');
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : NaN;
+    };
+
+    const row = {
+      date: dateStr,
+      open: num(map.open),
+      high: map.high >= 0 ? num(map.high) : NaN,
+      low: map.low >= 0 ? num(map.low) : NaN,
+      close: num(map.close),
+      volume: map.volume >= 0 ? num(map.volume) : NaN,
+      k: num(map.k),
+      d: num(map.d)
+    };
+
+    if (Number.isFinite(row.open) && Number.isFinite(row.close) &&
+        Number.isFinite(row.k) && Number.isFinite(row.d)) {
+      rows.push(row);
+    }
+  }
+
+  if (rows.length === 0) throw new Error('未解析到有效数据行');
+
+  // 按日期升序
+  rows.sort((a, b) => new Date(a.date) - new Date(b.date));
+  return rows;
+}
+
+/* ========== 回测核心（对齐 Python） ========== */
+function runBacktest(rows, checkDaysNum, skdjThreshold, holdDaysNum) {
+  const len = rows.length;
+  let startDayNo = checkDaysNum > len ? 3 : len - checkDaysNum;
+  startDayNo = Math.max(3, startDayNo);
+
+  let skipDays = 0;
+  let sumDays = 0;
+  let blSumTrue = 0;
+  let sumBuySoldDiff = 0;
+  const trades = [];
+
+  // 原 Python: range(startDayNo, len(df)-9)
+  const endIdx = len - 9;
+
+  for (let di = startDayNo; di < endIdx; di++) {
+    if (skipDays > 0) { skipDays--; continue; }
+
+    const cur = rows[di];
+    const d3 = rows[di - 3];
+    const d1 = rows[di - 1];
+
+    const cond =
+      cur.k >= cur.d &&
+      (d3.k <= d3.d || d1.k <= d1.d) &&
+      cur.k <= skdjThreshold;
+
+    if (!cond) continue;
+
+    skipDays = 5;
+    sumDays++;
+
+    const buyPrice = (cur.close + cur.open) / 2;
+    const sellRow = rows[di + holdDaysNum];
+    const soldPrice = Math.max(sellRow.close, sellRow.close);
+    const diff = soldPrice - buyPrice;
+
+    sumBuySoldDiff += diff;
+    if (diff > 0) blSumTrue++;
+
+    trades.push({
+      buyDate: cur.date,
+      open: cur.open,
+      close: cur.close,
+      buyPrice,
+      sellDate: sellRow.date,
+      sellPrice: soldPrice,
+      diff,
+      k: cur.k,
+      d: cur.d
+    });
+  }
+
+  return { sumDays, blSumTrue, sumBuySoldDiff, trades, startDayNo };
+}
+
+/* 最新日是否可买（Python 最后一段判断） */
+function checkLastSignal(rows, skdjThreshold) {
+  const n = rows.length;
+  if (n < 4) return false;
+  const di = n - 1;
+  const cur = rows[di], d3 = rows[di - 3], d2 = rows[di - 2];
+  return cur.k >= cur.d &&
+    (d3.k <= d3.d || d2.k <= d2.d) &&
+    cur.k <= skdjThreshold;
+}
+
+/* ========== UI ========== */
+function updateSliderLabels() {
+  $('checkDaysNumVal').textContent = $('checkDaysNum').value;
+  $('skdjThresholdVal').textContent = $('skdjThreshold').value;
+  $('hold_DaysNumVal').textContent = $('hold_DaysNum').value;
+}
+
+function renderResults(rows) {
+  if (!rows.length) return;
+
+  const checkDaysNum = parseInt($('checkDaysNum').value, 10);
+  const skdjThreshold = parseInt($('skdjThreshold').value, 10);
+  const holdDaysNum = parseInt($('hold_DaysNum').value, 10);
+
+  const res = runBacktest(rows, checkDaysNum, skdjThreshold, holdDaysNum);
+  const lastClose = rows[rows.length - 1].close;
+
+  $('sumDays').textContent = res.sumDays;
+  $('blSumTrue').textContent = res.blSumTrue;
+  $('winRate').textContent = res.sumDays > 0
+    ? (res.blSumTrue / res.sumDays * 100).toFixed(1) + '%'
+    : '-';
+
+  $('sumBuySoldDiff').textContent = fmt(res.sumBuySoldDiff, 4);
+  $('sumBuySoldDiff').className = 'value ' + (res.sumBuySoldDiff >= 0 ? 'green' : 'red');
+
+  const ratio = lastClose > 0 ? res.sumBuySoldDiff / lastClose : NaN;
+  $('profitRatio').textContent = fmt(ratio, 3);
+  $('profitRatio').className = 'value ' + (ratio >= 0 ? 'yellow' : 'red');
+
+  $('lastClose').textContent = fmt(lastClose, 3);
+
+  const lastSignal = checkLastSignal(rows, skdjThreshold);
+  const signalBox = $('signalBox');
+  if (lastSignal) {
+    signalBox.className = 'signal ok';
+    signalBox.textContent = `✅ 最新交易日（${rows[rows.length - 1].date}）出现买入信号，SKDJK=${fmt(rows[rows.length - 1].k, 2)}。`;
+  } else if (ratio > 0.2) {
+    signalBox.className = 'signal info';
+    signalBox.textContent = `ℹ️ 收益比 ${fmt(ratio, 3)} > 0.2，但最新交易日暂无买入信号。`;
+  } else {
+    signalBox.className = 'signal warn';
+    signalBox.textContent = `⚠️ 收益比 ${fmt(ratio, 3)}，未超过 0.2。`;
+  }
+
+  const tbody = $('tradeBody');
+  if (!res.trades.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;">当前参数下无交易信号</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = res.trades.map(t => `
+    <tr>
+      <td>${t.buyDate}</td>
+      <td>${fmt(t.open, 3)}</td>
+      <td>${fmt(t.close, 3)}</td>
+      <td>${fmt(t.buyPrice, 3)}</td>
+      <td>${fmt(t.sellPrice, 3)}</td>
+      <td class="${t.diff >= 0 ? 'pos' : 'neg'}">${fmt(t.diff, 4)}</td>
+      <td>${fmt(t.k, 2)}</td>
+      <td>${fmt(t.d, 2)}</td>
+    </tr>
+  `).join('');
+}
+
+/* ========== 文件读取 ========== */
+function decodeBuffer(buf) {
+  let text = new TextDecoder('utf-8').decode(buf);
+  if (!text.includes('\uFFFD')) return text;
+  try {
+    text = new TextDecoder('gb18030').decode(buf);
+    if (!text.includes('\uFFFD')) return text;
+  } catch (_) {}
+  try {
+    text = new TextDecoder('utf-16le').decode(buf);
+    if (!text.includes('\uFFFD')) return text;
+  } catch (_) {}
+  return text;
+}
+
+$('fileInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  $('errMsg').textContent = '';
+  $('fileName').textContent = file.name;
+  $('runBtn').disabled = true;
+
+  try {
+    const buf = await file.arrayBuffer();
+    const text = decodeBuffer(buf);
+    const rows = parseTextData(text);
+
+    if (rows.length < 10) throw new Error('有效数据行少于 10 行');
+
+    rawRows = rows;
+    $('runBtn').disabled = false;
+    renderResults(rawRows);
+  } catch (err) {
+    console.error(err);
+    $('errMsg').textContent = '解析失败：' + err.message;
+    rawRows = [];
+  }
+});
+
+['checkDaysNum', 'skdjThreshold', 'hold_DaysNum'].forEach(id => {
+  $(id).addEventListener('input', () => {
+    updateSliderLabels();
+    if (rawRows.length) renderResults(rawRows);
+  });
+});
+
+$('runBtn').addEventListener('click', () => {
+  if (rawRows.length) renderResults(rawRows);
+});
+
+$('resetBtn').addEventListener('click', () => {
+  $('checkDaysNum').value = 260;
+  $('skdjThreshold').value = 40;
+  $('hold_DaysNum').value = 3;
+  updateSliderLabels();
+  if (rawRows.length) renderResults(rawRows);
+});
+
+updateSliderLabels();
+</script>
+</body>
+</html>
