@@ -1,645 +1,565 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SKDJ 策略回测 · 单文件版</title>
-    
- <script src="https://cdn.bootcdn.net/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script>
-  window.Chart || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"><\/script>');
-</script>
-    
-    <style>
-        * { box-sizing: border-box; font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif; }
-        body { background: #f5f7fc; margin: 0; padding: 24px; display: flex; flex-direction: column; align-items: center; }
-        .container { max-width: 1400px; width: 100%; background: white; border-radius: 28px; box-shadow: 0 12px 30px rgba(0,0,0,0.08); padding: 24px 28px 32px; }
-        h1 { font-size: 1.9rem; font-weight: 600; color: #0b1e3a; display: flex; align-items: center; gap: 10px; margin-top: 0; margin-bottom: 8px; letter-spacing: -0.02em; }
-        .subtitle { color: #4b5b73; margin-bottom: 24px; font-size: 1rem; border-left: 4px solid #2a6df4; padding-left: 16px; background: #f0f5ff; border-radius: 0 12px 12px 0; line-height: 1.4; padding: 10px 18px; }
-        .params-panel { display: flex; flex-wrap: wrap; gap: 20px 28px; background: #bbe79f; padding: 18px 22px; border-radius: 18px; border: 1px solid #d9e2f0; margin-bottom: 28px; align-items: center; }
-        .param-item { display: flex; flex-direction: column; gap: 6px; min-width: 180px; flex: 1 1 180px; }
-        .param-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-        .param-head label { font-weight: 500; color: #1e314d; font-size: 0.9rem; white-space: nowrap; }
-        .param-head .param-val { font-weight: 700; color: #2a6df4; font-size: 0.95rem; font-family: 'SF Mono', 'JetBrains Mono', monospace; background: #eaf1ff; padding: 0 8px; border-radius: 20px; min-width: 48px; text-align: center; }
-        .param-item input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 10px; background: #dce6f5; outline: none; margin: 4px 0; }
-        .param-item input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #2a6df4; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(42,109,244,0.4); cursor: pointer; transition: 0.15s; }
-        .param-item input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
-        .param-item input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #2a6df4; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(42,109,244,0.4); cursor: pointer; }
-        .param-item input[type="range"]::-moz-range-track { height: 6px; border-radius: 10px; background: #dce6f5; }
-        .param-item input[type="range"]:focus { outline: none; }
-        .param-item input[type="range"]:focus::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(42,109,244,0.2); }
-        .btn-group { display: flex; gap: 12px; margin-left: auto; flex-wrap: wrap; align-self: flex-end; }
-        .btn { background: white; border: 1px solid #cbd6e6; padding: 8px 18px; border-radius: 30px; font-weight: 500; color: #1e314d; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; }
-        .btn-primary { background: #785e2a; border-color: #0b1e3a; color: white; }
-        .btn-primary:hover { background: #1c3155; }
-        .btn:hover { background: #3975e5; border-color: #90a7c9; }
-        .file-area { margin-bottom: 18px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-        .file-area input[type="file"] { background: white; padding: 8px 12px; border-radius: 40px; border: 1px solid #cbd6e6; font-size: 0.9rem; width: auto; }
-        .stats-grid { display: flex; flex-wrap: wrap; gap: 20px 36px; background: #ffffff; border-radius: 20px; padding: 20px 26px; margin: 22px 0 16px; border: 1px solid #e3ebf7; box-shadow: 0 6px 14px rgba(0,20,40,0.02); }
-        .stat-cell { display: flex; flex-direction: column; min-width: 140px; }
-        .stat-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: #60738e; font-weight: 600; }
-        .stat-value { font-size: 1.7rem; font-weight: 700; color: #0b1e3a; line-height: 1.2; margin-top: 4px; }
-        .stat-note { font-size: 0.8rem; color: #617e9e; }
-        .badge { background: #e5f0ff; color: #1c5cd6; padding: 2px 10px; border-radius: 30px; font-size: 0.8rem; font-weight: 600; }
-        .signal-buy { background: #d4f0e0; color: #0b6e41; padding: 4px 14px; border-radius: 40px; font-weight: 600; display: inline-block; }
-        .signal-normal { background: transparent; color: #0b1e3a; padding: 4px 14px; border-radius: 40px; font-weight: 600; display: inline-block; }
-        .chart-wrapper { background: #ffffff; border-radius: 24px; padding: 18px 18px 8px; border: 1px solid #e3ebf7; margin: 20px 0 10px; position: relative; width: 100%; }
-        .chart-box { position: relative; width: 100%; }
-        .chart-box.price { height: 320px; }
-        .chart-box.skdj { height: 200px; margin-top: 8px; }
-        .chart-box canvas { display: block; width: 100% !important; height: 100% !important; }
-        .chart-title { font-size: 0.85rem; font-weight: 600; color: #4b5b73; padding: 0 4px 4px; letter-spacing: 0.02em; }
-        .log { background: #0b1e3a0a; border-radius: 14px; padding: 14px 20px; font-family: 'SF Mono', 'JetBrains Mono', monospace; font-size: 0.85rem; color: #1a2c44; margin-top: 16px; max-height: 180px; overflow-y: auto; border: 1px solid #d7e1f0; white-space: pre-wrap; word-break: break-word; }
-        .log-line { padding: 3px 0; border-bottom: 1px dashed #d9e2f0; }
-        .log-line:last-child { border-bottom: none; }
-        .text-muted { color: #6c7f9a; }
-        .footer-note { text-align: right; font-size: 0.8rem; color: #7a8ba8; margin-top: 8px; }
-        .sub { background: #f0f5ff; padding: 8px 18px; border-radius: 0 12px 12px 0; border-left: 4px solid #2a6df4; margin-bottom: 22px; color: #1e314d; }
-        .sub code { background: #e2eaf8; padding: 2px 6px; border-radius: 8px; font-family: monospace; }
-        .sub a { font-weight: 600; text-decoration: underline; }
-    </style>
+<meta charset="UTF-8">
+<title>SKDJ CSV 回测工具</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel2: #263244;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #facc15;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 {
+    font-size: 14px;
+    margin: 0 0 14px;
+    color: var(--accent);
+    letter-spacing: .5px;
+  }
+
+  .file-row { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+  input[type=file] {
+    flex: 1;
+    background: var(--panel2);
+    border: 1px solid #475569;
+    border-radius: 8px;
+    color: var(--text);
+    padding: 8px;
+    font-size: 13px;
+  }
+  .file-name { font-size: 12px; color: var(--muted); margin-bottom: 12px; word-break: break-all; }
+
+  .slider-block { margin-bottom: 18px; }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+  .slider-head .val {
+    color: var(--yellow);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .btn-row { display: flex; gap: 10px; margin-top: 8px; }
+  button {
+    flex: 1;
+    background: var(--accent);
+    color: #0b1220;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  button.secondary {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid #475569;
+  }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+  .stat { background: var(--panel2); border-radius: 8px; padding: 10px 12px; }
+  .stat .label { font-size: 12px; color: var(--muted); }
+  .stat .value { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat .value.green { color: var(--green); }
+  .stat .value.red { color: var(--red); }
+  .stat .value.yellow { color: var(--red); }
+
+  .signal {
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .signal.ok { background: #052e16; border: 1px solid #166534; color: #86efac; }
+  .signal.info { background: #0c2a3a; border: 1px solid #155e75; color: #7dd3fc; }
+  .signal.warn { background: #3b2f0b; border: 1px solid #854d0e; color: #fd8a9d; }
+
+  .header-debug {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    background: #111827;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px;
+    line-height: 1.6;
+    word-break: break-all;
+  }
+
+  .table-wrap { overflow: auto; max-height: 420px; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #334155; text-align: right; white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--panel2); color: var(--accent); font-weight: 600; }
+  td:first-child, th:first-child { text-align: left; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .err { color: var(--red); font-size: 13px; margin-top: 10px; }
+</style>
 </head>
 <body>
-<div class="container">
-    <h1>
-        <span>📈 SKDJ 策略 · 回测面板 (单文件)</span>
-        <span class="badge" id="fileCountDisplay">0 文件</span>
-    </h1>
-    <div class="subtitle">
-        基于 SKDJ 金叉 + 阈值过滤 · 持有期统计 · 仅支持单个 CSV 文件
-    </div>
-    <div class="sub">
-        上传含 <code>date, open, close, SKDJK, SKDJD</code> 列的 CSV，<br>
-        检测金叉买入信号并统计盈利表现。
-        <br>
-        <h3><a href="xls2CSV.html" target="_blank"><font style="color: #f12caf;">xls转换为CSV</font></a></h3>
+<div class="wrap">
+  <h1>SKDJ CSV 回测工具</h1>
+   <h3><a href="xls2CSV.html" target="_blank"><font style="color: #f12caf;">xls转换为CSV</font></a></h3>
+  <div class="sub">读取 CSV（如 160723.csv），滑动条实时调节参数，按 Python 原逻辑计算回测指标</div>
+
+  <div class="grid">
+    <!-- 左：参数 -->
+     
+    <div class="card">
+      <h2>① 选择 CSV 文件</h2>
+      <div class="file-row">
+        <input type="file" id="fileInput" accept=".csv,.txt">
+      </div>
+      <div class="file-name" id="fileName">未选择文件</div>
+
+      <h2>② 参数设置</h2>
+
+      <div class="slider-block">
+        <div class="slider-head">
+          <span>checkDaysNum（检查天数）</span>
+          <span class="val" id="checkDaysNumVal">260</span>
+        </div>
+        <input type="range" id="checkDaysNum" min="30" max="600" step="10" value="260">
+        <div class="hint">回测起始位置 = 总行数 - checkDaysNum（若大于总行数则从第 3 行开始）</div>
+      </div>
+
+      <div class="slider-block">
+        <div class="slider-head">
+          <span>skdjThreshold（SKDJK 上限）</span>
+          <span class="val" id="skdjThresholdVal">40</span>
+        </div>
+        <input type="range" id="skdjThreshold" min="5" max="90" step="1" value="40">
+        <div class="hint">买入条件要求 SKDJK ≤ 该阈值</div>
+      </div>
+
+      <div class="slider-block">
+        <div class="slider-head">
+          <span>hold_DaysNum（第n天收盘价卖出）</span>
+          <span class="val" id="hold_DaysNumVal">3</span>
+        </div>
+        <input type="range" id="hold_DaysNum" min="1" max="20" step="1" value="3">
+        <div class="hint">买入后第 hold_DaysNum 行取 max(close, open) 作为卖出价</div>
+      </div>
+
+      <div class="btn-row">
+        <button id="runBtn" disabled>重新计算</button>
+        <button id="resetBtn" class="secondary">恢复默认</button>
+      </div>
+      <div class="err" id="errMsg"></div>
+
+      <div class="header-debug" id="headerDebug">表头映射：尚未解析</div>
     </div>
 
-    <!-- 参数区：滑动条 -->
-    <div class="params-panel">
-        <div class="param-item">
-            <div class="param-head">
-                <label for="checkSumDays">checkSumDays回测天数</label>
-                <span class="param-val" id="checkSumDaysVal">290</span>
-            </div>
-            <input type="range" id="checkSumDays" min="10" max="1000" step="10" value="290">
-        </div>
-        <div class="param-item">
-            <div class="param-head">
-                <label for="holdStartDays">hold_StartDays 开始天数</label>
-                <span class="param-val" id="holdStartDaysVal">5</span>
-            </div>
-            <input type="range" id="holdStartDays" min="1" max="30" step="5" value="5">
-        </div>
-        <div class="param-item">
-            <div class="param-head">
-                <label for="holdSumDays">hold_SumDays 持股天数</label>
-                <span class="param-val" id="holdSumDaysVal">50</span>
-            </div>
-            <input type="range" id="holdSumDays" min="10" max="90" step="5" value="50">
-        </div>
-        <div class="param-item">
-            <div class="param-head">
-                <label for="thresholdSKDJ">threshold_SKDJ 阈值</label>
-                <span class="param-val" id="thresholdSKDJVal">30</span>
-            </div>
-            <input type="range" id="thresholdSKDJ" min="20" max="80" step="5" value="30">
-        </div>
-        <div class="btn-group">
-            <button class="btn" id="resetParamsBtn">重置默认</button>
-            <button class="btn btn-primary" id="runAnalysisBtn">▶ 重新运行分析</button>
-        </div>
-    </div>
+    <!-- 右：结果 -->
+    <div class="card">
+      <h2>③ 回测结果</h2>
+      <div class="stats">
+        <div class="stat"><div class="label">定投次数</div><div class="value" id="sumDays">-</div></div>
+        <div class="stat"><div class="label">盈利次数</div><div class="value" id="blSumTrue">-</div></div>
+        <div class="stat"><div class="label">盈利百分比</div><div class="value yellow" id="winRate">-</div></div>
+        <div class="stat"><div class="label">总收益（价差累计）</div><div class="value" id="sumBuySoldDiff">-</div></div>
+        <div class="stat"><div class="label">收益比（总收益 / 最新收盘）</div><div class="value" id="profitRatio">-</div></div>
+        <div class="stat"><div class="label">最新收盘价</div><div class="value" id="lastClose">-</div></div>
+      </div>
 
-    <div class="file-area">
-        <!-- 关键修改：移除 multiple 属性，只允许单文件 -->
-        <input type="file" id="fileInput" accept=".csv">
-        <button class="btn" id="loadDemoBtn">📂 载入示例数据</button>
-        <span id="fileNameHint" class="text-muted" style="font-size:0.9rem;"></span>
-    </div>
+      <div class="signal info" id="signalBox">请先选择 CSV 文件。</div>
 
-    <div class="stats-grid" id="statsGrid">
-        <div class="stat-cell">
-            <span class="stat-label">定投次数</span>
-            <span class="stat-value" id="statBuyCount">—</span>
-            <span class="stat-note">blSumTrue</span>
-        </div>
-        <div class="stat-cell">
-            <span class="stat-label" style='color:red;font-size: 26px;'>盈利百分比</span>
-            <span class="stat-value" id="statWinRate" style='color:red'>—</span>
-            <span class="stat-note">blSumTrue / sum_Days</span>
-        </div>
-        <div class="stat-cell">
-            <span class="stat-label">累计差值</span>
-            <span class="stat-value" id="statSumDiff">—</span>
-            <span class="stat-note">sum_maxDiff</span>
-        </div>
-        <div class="stat-cell">
-            <span class="stat-label" style='color:#3238dd;font-size: 18px;'>平均收益</span>
-            <span class="stat-value" id="statAvgProfit" style='color:#3238dd;'>—</span>
-            <span class="stat-note">累计差值 / 定投次数</span>
-        </div>
-        <div class="stat-cell">
-            <span class="stat-label">当前价格</span>
-            <span class="stat-value" id="statLastClose">—</span>
-            <span class="stat-note">最后收盘</span>
-        </div>
-        <div class="stat-cell">
-            <span class="stat-label" style='color:rgb(236, 32, 216);font-size: 26px;'>总收益比</span>
-            <span class="stat-value" id="statReturnRatio" style='color:rgb(237, 22, 198)'>—</span>
-            <span class="stat-note">sum_maxDiff / close</span>
-        </div>
-        <div class="stat-cell">
-            <span class="stat-label" style='color:red'>最新日期</span>
-            <span class="stat-value" id="statSignal" style='color:red'>—</span>
-            <span class="stat-note">最后交易日 (金叉 & K≤阈值 时绿色)</span>
-        </div>
+      <h2 style="margin-top:20px;">④ 交易明细</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>date</th>
+              <th>open</th>
+              <th>close</th>
+              <th>买入价</th>
+              <th>卖出价</th>
+              <th>价差</th>
+              <th>SKDJK</th>
+              <th>SKDJD</th>
+            </tr>
+          </thead>
+          <tbody id="tradeBody">
+            <tr><td colspan="8" style="text-align:center;color:#64748b;">暂无数据</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
-
-    <!-- 图表区域：价格 + SKDJ -->
-    <div class="chart-wrapper">
-        <div class="chart-title">📈 收盘价 & 买入信号</div>
-        <div class="chart-box price">
-            <canvas id="priceChart"></canvas>
-        </div>
-        <div class="chart-title" style="margin-top:10px;">📉 SKDJ 指标 (K 线 / D 线 + 阈值线)</div>
-        <div class="chart-box skdj">
-            <canvas id="skdjChart"></canvas>
-        </div>
-    </div>
-    <div class="footer-note">图表仅展示当前文件的最近300个数据点 (基于最新回测)</div>
-
-    <div class="log" id="logContainer">
-        <div class="log-line text-muted">等待文件或点击「载入示例数据」…</div>
-    </div>
+  </div>
 </div>
 
 <script>
-    // 单文件数据结构：只保存一个对象 { name, rows }
-    let currentFileData = null;
-    let currentPriceChart = null;
-    let currentSkdjChart = null;
-    const DEFAULT_PARAMS = { checkSumDays: 290, holdStartDays: 5, holdSumDays: 30, thresholdSKDJ: 40 };
-    let params = { ...DEFAULT_PARAMS };
+let rawRows = [];
+const $ = (id) => document.getElementById(id);
 
-    const el = {
-        fileInput: document.getElementById('fileInput'),
-        loadDemoBtn: document.getElementById('loadDemoBtn'),
-        resetParamsBtn: document.getElementById('resetParamsBtn'),
-        runAnalysisBtn: document.getElementById('runAnalysisBtn'),
-        checkSumDays: document.getElementById('checkSumDays'),
-        holdStartDays: document.getElementById('holdStartDays'),
-        holdSumDays: document.getElementById('holdSumDays'),
-        thresholdSKDJ: document.getElementById('thresholdSKDJ'),
-        checkSumDaysVal: document.getElementById('checkSumDaysVal'),
-        holdStartDaysVal: document.getElementById('holdStartDaysVal'),
-        holdSumDaysVal: document.getElementById('holdSumDaysVal'),
-        thresholdSKDJVal: document.getElementById('thresholdSKDJVal'),
-        statBuyCount: document.getElementById('statBuyCount'),
-        statWinRate: document.getElementById('statWinRate'),
-        statSumDiff: document.getElementById('statSumDiff'),
-        statAvgProfit: document.getElementById('statAvgProfit'),
-        statLastClose: document.getElementById('statLastClose'),
-        statReturnRatio: document.getElementById('statReturnRatio'),
-        statSignal: document.getElementById('statSignal'),
-        logContainer: document.getElementById('logContainer'),
-        fileCountDisplay: document.getElementById('fileCountDisplay'),
-        fileNameHint: document.getElementById('fileNameHint')
+function fmt(n, digits = 4) {
+  if (n === null || n === undefined || Number.isNaN(n)) return '-';
+  return Number(n).toFixed(digits);
+}
+
+/* ========== 字段清理 ========== */
+function cleanFieldName(raw) {
+  if (raw == null) return '';
+  let s = String(raw);
+
+  // 去 BOM、零宽、NBSP、控制字符
+  s = s.replace(/[\uFEFF\u200B-\u200D\u2060\u00A0\u0000-\u001F\u007F]/g, '');
+
+  // 全角转半角
+  s = s.replace(/[\uFF01-\uFF5E]/g, ch =>
+    String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)
+  );
+  s = s.replace(/\u3000/g, ' ');
+
+  // 去所有空白
+  s = s.replace(/\s+/g, '');
+
+  // 小写化，统一分隔符
+  s = s.toLowerCase().replace(/[·•、，,;；]/g, '.');
+
+  return s;
+}
+
+/* ========== 列定位 ========== */
+function findColumns(headerLine) {
+  let cols = headerLine.split(',').map(s => s.trim());
+  if (cols.length < 3) cols = headerLine.split('\t').map(s => s.trim());
+
+  const cleaned = cols.map(cleanFieldName);
+
+  const pick = (candidates) => {
+    for (let i = 0; i < cleaned.length; i++) {
+      for (const c of candidates) {
+        if (cleaned[i] === c) return i;
+      }
+    }
+    for (let i = 0; i < cleaned.length; i++) {
+      for (const c of candidates) {
+        if (c && cleaned[i].includes(c)) return i;
+      }
+    }
+    return -1;
+  };
+
+  const map = {
+    date:  pick(['date', '时间', '日期', 'trade_date', 'time']),
+    open:  pick(['open', '开盘', '开盘价']),
+    high:  pick(['high', '最高', '最高价']),
+    low:   pick(['low', '最低', '最低价']),
+    close: pick(['close', '收盘', '收盘价']),
+    volume:pick(['volume', 'vol', '成交量']),
+    k:     pick(['skdjk', 'skdj.k', 'skdj_k', 'k', 'k值']),
+    d:     pick(['skdjd', 'skdj.d', 'skdj_d', 'd', 'd值'])
+  };
+
+  return { map, cleaned, rawCols: cols };
+}
+
+/* ========== CSV 文本解析 ========== */
+function parseTextData(text) {
+  // 去 BOM
+  text = text.replace(/^\uFEFF/, '');
+
+  const lines = text.replace(/\r/g, '').split('\n')
+    .map(l => l.trimEnd())
+    .filter(l => l.trim() !== '');
+
+  if (lines.length < 2) throw new Error('文件内容过少');
+
+  // 找表头行：包含 date 或 时间 或 SKDJ
+  let headerIdx = -1;
+  for (let i = 0; i < Math.min(lines.length, 30); i++) {
+    const l = lines[i];
+    if (/(date|时间|日期)/i.test(l) && /(close|收盘|open|开盘|skdj)/i.test(l)) {
+      headerIdx = i;
+      break;
+    }
+  }
+  if (headerIdx < 0) headerIdx = 0;
+
+  const { map, cleaned, rawCols } = findColumns(lines[headerIdx]);
+
+  const dbg = $('headerDebug');
+  if (dbg) {
+    dbg.innerHTML =
+      `原始表头：${rawCols.map((c, i) => `[${i}] ${c}`).join(' | ')}<br>` +
+      `清理后：${cleaned.join(' | ')}<br>` +
+      `映射：date=${map.date}, open=${map.open}, high=${map.high}, low=${map.low}, close=${map.close}, volume=${map.volume}, k=${map.k}, d=${map.d}`;
+  }
+
+  if (map.date < 0 || map.open < 0 || map.close < 0 || map.k < 0 || map.d < 0) {
+    throw new Error('列识别失败，请查看“表头映射”调试信息');
+  }
+
+  const maxNeed = Math.max(map.date, map.open, map.close, map.k, map.d);
+  const rows = [];
+
+  for (let i = headerIdx + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim()) continue;
+
+    const parts = line.split(',').map(s => s.trim());
+    if (parts.length <= maxNeed) continue;
+
+    const dateStr = parts[map.date];
+    if (!/\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}/.test(dateStr)) continue;
+
+    const num = (idx) => {
+      if (idx < 0 || idx >= parts.length) return NaN;
+      const v = parts[idx].replace(/,/g, '').replace(/%/g, '');
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : NaN;
     };
 
-    function logMessage(msg, isHighlight = false) {
-        const line = document.createElement('div');
-        line.className = 'log-line';
-        if (isHighlight) line.style.background = '#fff3cd';
-        line.innerHTML = msg;
-        el.logContainer.appendChild(line);
-        el.logContainer.scrollTop = el.logContainer.scrollHeight;
+    const row = {
+      date: dateStr,
+      open: num(map.open),
+      high: map.high >= 0 ? num(map.high) : NaN,
+      low: map.low >= 0 ? num(map.low) : NaN,
+      close: num(map.close),
+      volume: map.volume >= 0 ? num(map.volume) : NaN,
+      k: num(map.k),
+      d: num(map.d)
+    };
+
+    if (Number.isFinite(row.open) && Number.isFinite(row.close) &&
+        Number.isFinite(row.k) && Number.isFinite(row.d)) {
+      rows.push(row);
     }
-    function clearLog() { el.logContainer.innerHTML = ''; }
+  }
 
-    function syncParamDisplays() {
-        el.checkSumDaysVal.textContent = el.checkSumDays.value;
-        el.holdStartDaysVal.textContent = el.holdStartDays.value;
-        el.holdSumDaysVal.textContent = el.holdSumDays.value;
-        el.thresholdSKDJVal.textContent = el.thresholdSKDJ.value;
-    }
+  if (rows.length === 0) throw new Error('未解析到有效数据行');
 
-    function readParamsFromInputs() {
-        params.checkSumDays = Math.max(10, parseInt(el.checkSumDays.value) || DEFAULT_PARAMS.checkSumDays);
-        params.holdStartDays = Math.max(1, parseInt(el.holdStartDays.value) || DEFAULT_PARAMS.holdStartDays);
-        params.holdSumDays = Math.max(params.holdStartDays + 5, parseInt(el.holdSumDays.value) || DEFAULT_PARAMS.holdSumDays);
-        params.thresholdSKDJ = Math.min(100, Math.max(1, parseInt(el.thresholdSKDJ.value) || DEFAULT_PARAMS.thresholdSKDJ));
-        el.checkSumDays.value = params.checkSumDays;
-        el.holdStartDays.value = params.holdStartDays;
-        el.holdSumDays.value = params.holdSumDays;
-        el.thresholdSKDJ.value = params.thresholdSKDJ;
-        syncParamDisplays();
-    }
+  // 按日期升序
+  rows.sort((a, b) => new Date(a.date) - new Date(b.date));
+  return rows;
+}
 
-    function resetParams() {
-        el.checkSumDays.value = DEFAULT_PARAMS.checkSumDays;
-        el.holdStartDays.value = DEFAULT_PARAMS.holdStartDays;
-        el.holdSumDays.value = DEFAULT_PARAMS.holdSumDays;
-        el.thresholdSKDJ.value = DEFAULT_PARAMS.thresholdSKDJ;
-        syncParamDisplays();
-        readParamsFromInputs();
-    }
+/* ========== 回测核心（对齐 Python） ========== */
+function runBacktest(rows, checkDaysNum, skdjThreshold, holdDaysNum) {
+  const len = rows.length;
+  let startDayNo = checkDaysNum > len ? 3 : len - checkDaysNum;
+  startDayNo = Math.max(3, startDayNo);
 
-    // 分析单个文件的数据（内部函数，参数为行数组）
-    function analyzeRows(rows, fileName = '') {
-        const len = rows.length;
-        if (len < 5) return { error: '数据行数不足' };
+  let skipDays = 0;
+  let sumDays = 0;
+  let blSumTrue = 0;
+  let sumBuySoldDiff = 0;
+  const trades = [];
 
-        let checkSumDays = params.checkSumDays;
-        if (len < checkSumDays) checkSumDays = len - 3;
-        if (checkSumDays < 3) checkSumDays = 3;
+  // 原 Python: range(startDayNo, len(df)-9)
+  const endIdx = len - 9;
 
-        const hold_StartDays = params.holdStartDays;
-        const hold_SumDays = params.holdSumDays;
-        const threshold_SKDJ = params.thresholdSKDJ;
+  for (let di = startDayNo; di < endIdx; di++) {
+    if (skipDays > 0) { skipDays--; continue; }
 
-        let buySignals = [];
-        let sum_Days = 0, blSumTrue = 0, sum_maxDiff = 0, skipDays = 0;
+    const cur = rows[di];
+    const d3 = rows[di - 3];
+    const d1 = rows[di - 1];
 
-        let start = len - checkSumDays;
-        let end = len - hold_SumDays;
-        if (end < start) end = Math.max(start, len - hold_SumDays);
+    const cond =
+      cur.k >= cur.d &&
+      (d3.k <= d3.d || d1.k <= d1.d) &&
+      cur.k <= skdjThreshold;
 
-        for (let di = start; di < end; di++) {
-            if (di < 3 || di >= len) continue;
-            if (skipDays > 0) { skipDays--; continue; }
+    if (!cond) continue;
 
-            const K = rows[di].SKDJK;
-            const D = rows[di].SKDJD;
-            const K_3 = rows[di - 3].SKDJK;
-            const D_3 = rows[di - 3].SKDJD;
-            const K_2 = rows[di - 2].SKDJK;
-            const D_2 = rows[di - 2].SKDJD;
+    skipDays = 5;
+    sumDays++;
 
-            if (K > D && (K_3 <= D_3 || K_2 <= D_2) && K <= threshold_SKDJ) {
-                const futureStart = di + hold_StartDays;
-                const endIdx = Math.min(di + hold_SumDays, len - 1);
-                if (futureStart > endIdx) continue;
+    const buyPrice = (cur.close + cur.open) / 2;
+    const sellRow = rows[di + holdDaysNum];
+    const soldPrice = Math.max(sellRow.close, sellRow.close);
+    const diff = soldPrice - buyPrice;
 
-                let maxClose = -Infinity, maxOpen = -Infinity;
-                for (let k = futureStart; k <= endIdx; k++) {
-                    if (rows[k].close > maxClose) maxClose = rows[k].close;
-                    if (rows[k].open > maxOpen) maxOpen = rows[k].open;
-                }
-                const maxFuture = Math.max(maxClose, maxOpen);
-                const buyPrice = (rows[di].close + rows[di].open) / 2;
-                const maxDiff = maxFuture - buyPrice;
+    sumBuySoldDiff += diff;
+    if (diff > 0) blSumTrue++;
 
-                sum_Days++;
-                sum_maxDiff += maxDiff;
-                if (maxDiff > 0) blSumTrue++;
-
-                skipDays = 5;
-                buySignals.push({ index: di, date: rows[di].date, buyPrice, maxDiff });
-            }
-        }
-
-        const lastIdx = len - 1;
-        const lastRow = rows[lastIdx];
-        let finalSignal = false;
-        let finalSignalStrict = false;
-
-        if (lastIdx >= 3) {
-            const K = lastRow.SKDJK;
-            const D = lastRow.SKDJD;
-            const K_3 = rows[lastIdx - 3].SKDJK;
-            const D_3 = rows[lastIdx - 3].SKDJD;
-            const K_2 = rows[lastIdx - 2].SKDJK;
-            const D_2 = rows[lastIdx - 2].SKDJD;
-            const isCross = K > D && (K_3 <= D_3 || K_2 <= D_2);
-            finalSignal = isCross;
-            finalSignalStrict = isCross && (K <= threshold_SKDJ);
-        }
-
-        const winRate = sum_Days > 0 ? blSumTrue / sum_Days : 0;
-        const lastClose = rows[lastIdx]?.close ?? 0;
-        const returnRatio = lastClose > 0 ? sum_maxDiff / lastClose : 0;
-
-        return {
-            len, sum_Days, blSumTrue, sum_maxDiff, winRate,
-            lastClose, returnRatio, finalSignal, finalSignalStrict,
-            buySignals, lastDate: rows[lastIdx]?.date ?? '', fileName
-        };
-    }
-
-    // 运行分析：只针对 currentFileData
-    function runAnalysis() {
-        if (!currentFileData || !currentFileData.rows || currentFileData.rows.length < 5) {
-            logMessage('⚠️ 没有有效数据，请先上传CSV或载入示例。', true);
-            return;
-        }
-        readParamsFromInputs();
-        clearLog();
-        logMessage(`🔍 开始回测 · 参数: checkSumDays=${params.checkSumDays}, hold=${params.holdStartDays}~${params.holdSumDays}, 阈值=${params.thresholdSKDJ}`);
-
-        const file = currentFileData;
-        const result = analyzeRows(file.rows, file.name);
-        if (result.error) {
-            logMessage(`❌ ${file.name}: ${result.error}`, true);
-            return;
-        }
-
-        // 更新统计卡片
-        const totalBlSumTrue = result.blSumTrue;
-        const totalSumDays = result.sum_Days;
-        const totalMaxDiff = result.sum_maxDiff;
-        const totalWinRate = totalSumDays > 0 ? totalBlSumTrue / totalSumDays : 0;
-        const latestClose = result.lastClose;
-        const finalReturnRatio = (latestClose && latestClose > 0) ? totalMaxDiff / latestClose : 0;
-        const avgProfit = totalBlSumTrue > 0 ? (totalMaxDiff / totalBlSumTrue) : null;
-        const latestDate = result.lastDate;
-        const latestSignal = result.finalSignal;
-        const latestSignalStrict = result.finalSignalStrict;
-
-        el.statBuyCount.textContent = totalBlSumTrue;
-        el.statWinRate.textContent = (totalWinRate * 100).toFixed(1) + '%';
-        el.statSumDiff.textContent = totalMaxDiff.toFixed(2);
-        el.statAvgProfit.textContent = avgProfit !== null ? avgProfit.toFixed(2) : '—';
-        el.statLastClose.textContent = latestClose !== null ? latestClose.toFixed(2) : '—';
-        el.statReturnRatio.textContent = finalReturnRatio.toFixed(3);
-
-        el.statSignal.textContent = latestDate || '—';
-        el.statSignal.classList.remove('signal-buy', 'signal-normal');
-        if (latestSignalStrict) {
-            el.statSignal.classList.add('signal-buy');
-        } else {
-            el.statSignal.classList.add('signal-normal');
-        }
-
-        // 日志详情
-        const winPct = (result.winRate * 100).toFixed(1);
-        logMessage(`📄 ${file.name}  |  定投次数 ${result.blSumTrue} / ${result.sum_Days}  |  <span style='color:red'>盈利百分比 ${winPct}% </span> |  差值 ${result.sum_maxDiff.toFixed(2)}  |  收益比 ${result.returnRatio.toFixed(3)}  |  ${result.finalSignal ? '🎯 金叉' : '⏳ 无金叉'}${result.finalSignalStrict ? ' (K≤阈值)' : ''}`);
-
-        logMessage(`\n📊 汇总: 定投次数 ${totalBlSumTrue} / 总触发 ${totalSumDays}  |  盈利百分比 ${(totalWinRate * 100).toFixed(1)}%  |  累计差值 ${totalMaxDiff.toFixed(2)}  |  平均收益 ${avgProfit !== null ? avgProfit.toFixed(2) : '—'}  |  当前价格 ${latestClose?.toFixed(2)}  |  收益比 ${finalReturnRatio.toFixed(3)}`);
-        if (latestSignalStrict) {
-            logMessage(`🔔 最新交易日 (${latestDate}) 满足金叉且 K≤阈值 (${params.thresholdSKDJ}) —— 可以购买`, true);
-        } else if (latestSignal) {
-            logMessage(`🔔 最新交易日 (${latestDate}) 出现金叉，但 K > 阈值 (${params.thresholdSKDJ}) —— 暂不满足严格条件`, true);
-        } else {
-            logMessage(`⏳ 最新交易日 (${latestDate}) 无金叉信号`, false);
-        }
-
-        // 更新文件计数显示
-        el.fileCountDisplay.textContent = '1 文件';
-        el.fileNameHint.textContent = file.name;
-
-        // 绘制图表
-        if (typeof Chart === 'undefined') {
-            logMessage('❌ 图表库 Chart.js 加载失败，无法绘制曲线。请检查网络或更换 CDN。', true);
-            return;
-        }
-        drawCharts(file.rows, result.buySignals);
-    }
-
-    function drawCharts(rows, buySignals) {
-        const priceCanvas = document.getElementById('priceChart');
-        const skdjCanvas = document.getElementById('skdjChart');
-        if (!priceCanvas || !skdjCanvas) return;
-
-        if (currentPriceChart) { currentPriceChart.destroy(); currentPriceChart = null; }
-        if (currentSkdjChart) { currentSkdjChart.destroy(); currentSkdjChart = null; }
-
-        const maxPoints = 300;
-        const startIdx = Math.max(0, rows.length - maxPoints);
-        const displayRows = rows.slice(startIdx);
-        const displayLabels = displayRows.map(r => r.date);
-        const displayCloses = displayRows.map(r => r.close);
-        const displayK = displayRows.map(r => r.SKDJK);
-        const displayD = displayRows.map(r => r.SKDJD);
-
-        const signalMap = new Map();
-        buySignals.forEach(sig => { if (sig.index >= startIdx) signalMap.set(sig.index, sig.buyPrice); });
-        const signalPoints = displayLabels.map((_, idx) => {
-            const globalIdx = startIdx + idx;
-            return signalMap.has(globalIdx) ? signalMap.get(globalIdx) : null;
-        });
-
-        const thresholdLine = displayLabels.map(() => params.thresholdSKDJ);
-
-        const priceCtx = priceCanvas.getContext('2d');
-        currentPriceChart = new Chart(priceCtx, {
-            type: 'line',
-            data: {
-                labels: displayLabels,
-                datasets: [
-                    {
-                        label: '收盘价',
-                        data: displayCloses,
-                        borderColor: '#1e4b8c',
-                        backgroundColor: 'rgba(30, 75, 140, 0.05)',
-                        borderWidth: 2,
-                        pointRadius: 0,
-                        tension: 0.1,
-                        fill: false,
-                    },
-                    {
-                        label: '买入信号',
-                        data: signalPoints,
-                        borderColor: 'transparent',
-                        backgroundColor: '#e63946',
-                        pointRadius: 6,
-                        pointHoverRadius: 9,
-                        pointStyle: 'triangle',
-                        showLine: false,
-                        spanGaps: false,
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    tooltip: { callbacks: { label: (ctx) => ctx.dataset.label === '买入信号' ? `买入价: ${ctx.raw}` : `收盘: ${ctx.raw}` } },
-                    legend: { display: true, position: 'top', labels: { boxWidth: 12 } }
-                },
-                scales: {
-                    x: { ticks: { maxTicksLimit: 12, autoSkip: true }, grid: { display: false } },
-                    y: { beginAtZero: false, title: { display: true, text: '价格' } }
-                }
-            }
-        });
-
-        const skdjCtx = skdjCanvas.getContext('2d');
-        currentSkdjChart = new Chart(skdjCtx, {
-            type: 'line',
-            data: {
-                labels: displayLabels,
-                datasets: [
-                    {
-                        label: 'SKDJ-K',
-                        data: displayK,
-                        borderColor: '#e63946',
-                        backgroundColor: 'rgba(230, 57, 70, 0.05)',
-                        borderWidth: 1.8,
-                        pointRadius: 0,
-                        tension: 0.15,
-                        fill: false,
-                    },
-                    {
-                        label: 'SKDJ-D',
-                        data: displayD,
-                        borderColor: '#1e4b8c',
-                        backgroundColor: 'rgba(30, 75, 140, 0.05)',
-                        borderWidth: 1.8,
-                        pointRadius: 0,
-                        tension: 0.15,
-                        fill: false,
-                    },
-                    {
-                        label: `阈值 ${params.thresholdSKDJ}`,
-                        data: thresholdLine,
-                        borderColor: '#f0a500',
-                        borderWidth: 1.2,
-                        borderDash: [6, 4],
-                        pointRadius: 0,
-                        tension: 0,
-                        fill: false,
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.raw}` } },
-                    legend: { display: true, position: 'top', labels: { boxWidth: 12 } }
-                },
-                scales: {
-                    x: { ticks: { maxTicksLimit: 12, autoSkip: true }, grid: { display: false } },
-                    y: {
-                        beginAtZero: false,
-                        suggestedMin: 0,
-                        suggestedMax: 100,
-                        title: { display: true, text: 'SKDJ 值' }
-                    }
-                }
-            }
-        });
-    }
-
-    function parseCSV(csvText) {
-        const lines = csvText.split(/\r?\n/).filter(line => line.trim() !== '');
-        if (lines.length < 2) return [];
-        const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
-        const dateIdx = headers.indexOf('date');
-        const openIdx = headers.indexOf('open');
-        const closeIdx = headers.indexOf('close');
-        const kIdx = headers.indexOf('skdjk');
-        const dIdx = headers.indexOf('skdjd');
-        if ([dateIdx, openIdx, closeIdx, kIdx, dIdx].includes(-1)) {
-            logMessage('⚠️ CSV列名必须包含: date, open, close, SKDJK, SKDJD (不区分大小写)', true);
-            return [];
-        }
-        const rows = [];
-        for (let i = 1; i < lines.length; i++) {
-            const cols = lines[i].split(',').map(c => c.trim());
-            if (cols.length <= Math.max(dateIdx, openIdx, closeIdx, kIdx, dIdx)) continue;
-            const date = cols[dateIdx];
-            const open = parseFloat(cols[openIdx]);
-            const close = parseFloat(cols[closeIdx]);
-            const K = parseFloat(cols[kIdx]);
-            const D = parseFloat(cols[dIdx]);
-            if (isNaN(open) || isNaN(close) || isNaN(K) || isNaN(D)) continue;
-            rows.push({ date, open, close, SKDJK: K, SKDJD: D });
-        }
-        rows.sort((a, b) => a.date.localeCompare(b.date));
-        return rows;
-    }
-
-    // 处理文件上传：只取第一个文件（单文件模式）
-    async function handleFileUpload(event) {
-        const files = event.target.files;
-        if (!files || files.length === 0) return;
-
-        // 只处理第一个文件，忽略其他
-        const file = files[0];
-        // 清空 input 以便同一文件可以再次选择（可选）
-        // event.target.value = ''; // 但清空会导致无法再次选同一文件，这里保留
-
-        try {
-            const text = await file.text();
-            const rows = parseCSV(text);
-            if (rows.length < 5) {
-                logMessage(`❌ 文件 ${file.name} 有效数据不足 (${rows.length}行)`, true);
-                // 清空当前数据？为了不残留旧数据，可选择清空或保留。这里保留旧数据（如果之前有）
-                return;
-            }
-            // 用新文件替换当前数据
-            currentFileData = { name: file.name, rows };
-            logMessage(`✅ 已加载: ${file.name} (${rows.length} 行)`);
-            el.fileNameHint.textContent = file.name;
-            el.fileCountDisplay.textContent = '1 文件';
-            runAnalysis();
-        } catch (err) {
-            logMessage(`❌ 读取文件失败: ${err.message}`, true);
-        }
-    }
-
-    // 生成示例数据（单个文件）
-    function generateDemoData() {
-        const rows = [];
-        let price = 100;
-        let K = 35;
-        let D = 35;
-        const startDate = new Date(2020, 0, 1);
-        for (let i = 0; i < 1600; i++) {
-            const date = new Date(startDate);
-            date.setDate(startDate.getDate() + i);
-            const dateStr = date.toISOString().slice(0, 10);
-            const change = (Math.random() - 0.49) * 2.2;
-            price = Math.max(5, price + change);
-            const open = price + (Math.random() - 0.5) * 1.5;
-            const close = price + (Math.random() - 0.5) * 1.5;
-            K += (Math.random() - 0.5) * 6;
-            D += (Math.random() - 0.5) * 5;
-            K = Math.min(100, Math.max(0, K));
-            D = Math.min(100, Math.max(0, D));
-            if (Math.random() < 0.03) K += 8;
-            if (Math.random() < 0.03) D -= 6;
-            K = Math.min(100, Math.max(0, K));
-            D = Math.min(100, Math.max(0, D));
-            rows.push({ date: dateStr, open: parseFloat(open.toFixed(2)), close: parseFloat(close.toFixed(2)), SKDJK: parseFloat(K.toFixed(2)), SKDJD: parseFloat(D.toFixed(2)) });
-        }
-        currentFileData = { name: 'demo_stock.csv', rows };
-        el.fileNameHint.textContent = 'demo_stock.csv';
-        el.fileCountDisplay.textContent = '1 文件';
-        clearLog();
-        logMessage('📂 已载入示例数据 (1 只股票，1600个交易日)');
-        runAnalysis();
-    }
-
-    function bindRangeDisplay(input, valSpan) {
-        input.addEventListener('input', () => { valSpan.textContent = input.value; });
-    }
-    bindRangeDisplay(el.checkSumDays, el.checkSumDaysVal);
-    bindRangeDisplay(el.holdStartDays, el.holdStartDaysVal);
-    bindRangeDisplay(el.holdSumDays, el.holdSumDaysVal);
-    bindRangeDisplay(el.thresholdSKDJ, el.thresholdSKDJVal);
-
-    el.fileInput.addEventListener('change', handleFileUpload);
-    el.loadDemoBtn.addEventListener('click', generateDemoData);
-    el.resetParamsBtn.addEventListener('click', () => { resetParams(); logMessage('参数已重置为默认值'); });
-    el.runAnalysisBtn.addEventListener('click', () => {
-        if (!currentFileData || !currentFileData.rows || currentFileData.rows.length < 5) {
-            logMessage('⚠️ 请先加载CSV文件或点击「载入示例数据」', true);
-            return;
-        }
-        runAnalysis();
+    trades.push({
+      buyDate: cur.date,
+      open: cur.open,
+      close: cur.close,
+      buyPrice,
+      sellDate: sellRow.date,
+      sellPrice: soldPrice,
+      diff,
+      k: cur.k,
+      d: cur.d
     });
+  }
 
-    syncParamDisplays();
-    readParamsFromInputs();
-    clearLog();
-    logMessage('📌 就绪 · 上传单个CSV或点击「载入示例数据」开始回测');
-    logMessage('ℹ️ CSV需包含列: date, open, close, SKDJK, SKDJD (不区分大小写)');
-    window.addEventListener('load', () => {
-        if (typeof Chart === 'undefined') logMessage('⚠️ Chart.js 未加载，图表将无法显示。请检查网络或更换 CDN。', true);
-    });
+  return { sumDays, blSumTrue, sumBuySoldDiff, trades, startDayNo };
+}
+
+/* 最新日是否可买（Python 最后一段判断） */
+function checkLastSignal(rows, skdjThreshold) {
+  const n = rows.length;
+  if (n < 4) return false;
+  const di = n - 1;
+  const cur = rows[di], d3 = rows[di - 3], d2 = rows[di - 2];
+  return cur.k >= cur.d &&
+    (d3.k <= d3.d || d2.k <= d2.d) &&
+    cur.k <= skdjThreshold;
+}
+
+/* ========== UI ========== */
+function updateSliderLabels() {
+  $('checkDaysNumVal').textContent = $('checkDaysNum').value;
+  $('skdjThresholdVal').textContent = $('skdjThreshold').value;
+  $('hold_DaysNumVal').textContent = $('hold_DaysNum').value;
+}
+
+function renderResults(rows) {
+  if (!rows.length) return;
+
+  const checkDaysNum = parseInt($('checkDaysNum').value, 10);
+  const skdjThreshold = parseInt($('skdjThreshold').value, 10);
+  const holdDaysNum = parseInt($('hold_DaysNum').value, 10);
+
+  const res = runBacktest(rows, checkDaysNum, skdjThreshold, holdDaysNum);
+  const lastClose = rows[rows.length - 1].close;
+
+  $('sumDays').textContent = res.sumDays;
+  $('blSumTrue').textContent = res.blSumTrue;
+  $('winRate').textContent = res.sumDays > 0
+    ? (res.blSumTrue / res.sumDays * 100).toFixed(1) + '%'
+    : '-';
+
+  $('sumBuySoldDiff').textContent = fmt(res.sumBuySoldDiff, 4);
+  $('sumBuySoldDiff').className = 'value ' + (res.sumBuySoldDiff >= 0 ? 'green' : 'red');
+
+  const ratio = lastClose > 0 ? res.sumBuySoldDiff / lastClose : NaN;
+  $('profitRatio').textContent = fmt(ratio, 3);
+  $('profitRatio').className = 'value ' + (ratio >= 0 ? 'yellow' : 'red');
+
+  $('lastClose').textContent = fmt(lastClose, 3);
+
+  const lastSignal = checkLastSignal(rows, skdjThreshold);
+  const signalBox = $('signalBox');
+  if (lastSignal) {
+    signalBox.className = 'signal ok';
+    signalBox.textContent = `✅ 最新交易日（${rows[rows.length - 1].date}）出现买入信号，SKDJK=${fmt(rows[rows.length - 1].k, 2)}。`;
+  } else if (ratio > 0.2) {
+    signalBox.className = 'signal info';
+    signalBox.textContent = `ℹ️ 收益比 ${fmt(ratio, 3)} > 0.2，但最新交易日暂无买入信号。`;
+  } else {
+    signalBox.className = 'signal warn';
+    signalBox.textContent = `⚠️ 收益比 ${fmt(ratio, 3)}，未超过 0.2。`;
+  }
+
+  const tbody = $('tradeBody');
+  if (!res.trades.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;">当前参数下无交易信号</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = res.trades.map(t => `
+    <tr>
+      <td>${t.buyDate}</td>
+      <td>${fmt(t.open, 3)}</td>
+      <td>${fmt(t.close, 3)}</td>
+      <td>${fmt(t.buyPrice, 3)}</td>
+      <td>${fmt(t.sellPrice, 3)}</td>
+      <td class="${t.diff >= 0 ? 'pos' : 'neg'}">${fmt(t.diff, 4)}</td>
+      <td>${fmt(t.k, 2)}</td>
+      <td>${fmt(t.d, 2)}</td>
+    </tr>
+  `).join('');
+}
+
+/* ========== 文件读取 ========== */
+function decodeBuffer(buf) {
+  let text = new TextDecoder('utf-8').decode(buf);
+  if (!text.includes('\uFFFD')) return text;
+  try {
+    text = new TextDecoder('gb18030').decode(buf);
+    if (!text.includes('\uFFFD')) return text;
+  } catch (_) {}
+  try {
+    text = new TextDecoder('utf-16le').decode(buf);
+    if (!text.includes('\uFFFD')) return text;
+  } catch (_) {}
+  return text;
+}
+
+$('fileInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  $('errMsg').textContent = '';
+  $('fileName').textContent = file.name;
+  $('runBtn').disabled = true;
+
+  try {
+    const buf = await file.arrayBuffer();
+    const text = decodeBuffer(buf);
+    const rows = parseTextData(text);
+
+    if (rows.length < 10) throw new Error('有效数据行少于 10 行');
+
+    rawRows = rows;
+    $('runBtn').disabled = false;
+    renderResults(rawRows);
+  } catch (err) {
+    console.error(err);
+    $('errMsg').textContent = '解析失败：' + err.message;
+    rawRows = [];
+  }
+});
+
+['checkDaysNum', 'skdjThreshold', 'hold_DaysNum'].forEach(id => {
+  $(id).addEventListener('input', () => {
+    updateSliderLabels();
+    if (rawRows.length) renderResults(rawRows);
+  });
+});
+
+$('runBtn').addEventListener('click', () => {
+  if (rawRows.length) renderResults(rawRows);
+});
+
+$('resetBtn').addEventListener('click', () => {
+  $('checkDaysNum').value = 260;
+  $('skdjThreshold').value = 40;
+  $('hold_DaysNum').value = 3;
+  updateSliderLabels();
+  if (rawRows.length) renderResults(rawRows);
+});
+
+updateSliderLabels();
 </script>
 </body>
 </html>
