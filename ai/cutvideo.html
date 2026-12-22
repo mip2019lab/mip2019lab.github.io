@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>视频片段截取工具 · 纯前端</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      background: #f5f7fb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.2);
+      padding: 28px 30px;
+      max-width: 820px;
+      width: 100%;
+      transition: all 0.2s;
+    }
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 600;
+      margin-top: 0;
+      margin-bottom: 20px;
+      color: #0b1b2f;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    h1 span {
+      background: #eef2ff;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      padding: 5px 14px;
+      font-weight: 400;
+      color: #2d4b8c;
+      letter-spacing: 0.3px;
+    }
+    .video-container {
+      background: #111827;
+      border-radius: 20px;
+      overflow: hidden;
+      margin-bottom: 24px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+    }
+    video {
+      display: block;
+      width: 100%;
+      max-height: 380px;
+      background: #000;
+    }
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .time-range {
+      background: #f0f4fe;
+      padding: 18px 22px;
+      border-radius: 26px;
+    }
+    .range-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .range-header h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin: 0;
+      color: #1e2b4f;
+    }
+    .time-display {
+      font-family: 'JetBrains Mono', 'SF Mono', monospace;
+      background: #ffffffd9;
+      padding: 6px 14px;
+      border-radius: 40px;
+      font-size: 1rem;
+      font-weight: 500;
+      color: #0f2b5c;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+      letter-spacing: 0.2px;
+    }
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .slider-item label {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #2a3a5e;
+      display: flex;
+      justify-content: space-between;
+    }
+    .slider-item label span {
+      font-family: monospace;
+      background: #e6ecf7;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 8px;
+      -webkit-appearance: none;
+      background: #cdd9ed;
+      border-radius: 10px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      background: #1e3a8a;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 30, 70, 0.3);
+      transition: 0.1s;
+      border: 2px solid white;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: #2563eb;
+      transform: scale(1.12);
+    }
+    .action-buttons {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: white;
+      border: none;
+      padding: 14px 24px;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
+      border: 1px solid #d0ddeb;
+      color: #1f2e4e;
+      flex: 1 0 auto;
+    }
+    button.primary {
+      background: #1e3a8a;
+      border-color: #1e3a8a;
+      color: white;
+      box-shadow: 0 12px 18px -8px rgba(30, 58, 138, 0.4);
+    }
+    button.primary:hover {
+      background: #2563eb;
+      border-color: #2563eb;
+      transform: translateY(-2px);
+      box-shadow: 0 18px 25px -10px #1e3a8a80;
+    }
+    button.secondary:hover {
+      background: #eef4ff;
+      border-color: #a0b8dd;
+      transform: translateY(-2px);
+    }
+    button:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+    button:disabled {
+      opacity: 0.5;
+      pointer-events: none;
+      filter: grayscale(0.4);
+    }
+    .file-input-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #eef4ff;
+      padding: 8px 16px;
+      border-radius: 60px;
+      cursor: pointer;
+      font-weight: 500;
+      color: #1e3a8a;
+      transition: 0.2s;
+      border: 1px dashed #b7c9e8;
+      width: fit-content;
+      margin-bottom: 8px;
+    }
+    .file-input-label:hover {
+      background: #e0eaff;
+      border-color: #1e3a8a;
+    }
+    input[type="file"] {
+      display: none;
+    }
+    .status {
+      font-size: 0.9rem;
+      color: #4b5b7a;
+      background: #f9fbfe;
+      padding: 12px 18px;
+      border-radius: 40px;
+      border-left: 4px solid #1e3a8a;
+      margin-top: 8px;
+    }
+    .flex-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .badge {
+      background: #e6edf9;
+      padding: 5px 12px;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      color: #1e3a8a;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>
+      ✂️ 视频截取片段
+      <span>纯前端 · 零上传</span>
+    </h1>
+
+    <!-- 文件选择区 (隐藏input, 用label美化) -->
+    <div class="flex-row">
+      <label class="file-input-label">
+        📁 选择视频文件
+        <input type="file" id="videoInput" accept="video/*">
+      </label>
+      <div class="badge" id="fileMeta">未选择文件</div>
+    </div>
+
+    <!-- 视频预览 -->
+    <div class="video-container">
+      <video id="videoPreview" controls crossorigin="anonymous" preload="metadata">
+        您的浏览器不支持视频播放。
+      </video>
+    </div>
+
+    <!-- 截取控制面板 -->
+    <div class="control-panel">
+      <div class="time-range">
+        <div class="range-header">
+          <h3>⏱️ 截取范围</h3>
+          <div class="time-display" id="rangeDisplay">0.0 – 0.0 秒</div>
+        </div>
+        <div class="slider-group">
+          <!-- 开始时间滑块 -->
+          <div class="slider-item">
+            <label>
+              开始时间 <span id="startTimeLabel">0.0 s</span>
+            </label>
+            <input type="range" id="startSlider" min="0" max="100" value="0" step="0.01" disabled>
+          </div>
+          <!-- 结束时间滑块 -->
+          <div class="slider-item">
+            <label>
+              结束时间 <span id="endTimeLabel">0.0 s</span>
+            </label>
+            <input type="range" id="endSlider" min="0" max="100" value="100" step="0.01" disabled>
+          </div>
+        </div>
+      </div>
+
+      <!-- 操作按钮 -->
+      <div class="action-buttons">
+        <button class="secondary" id="setStartBtn" disabled>▶ 设为开始</button>
+        <button class="secondary" id="setEndBtn" disabled>⏹ 设为结束</button>
+        <button class="primary" id="captureBtn" disabled>🎬 截取片段</button>
+      </div>
+
+      <!-- 状态与提示 -->
+      <div class="status" id="statusMessage">
+        👋 请先选择一个视频文件
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // DOM 元素
+      const videoInput = document.getElementById('videoInput');
+      const videoPreview = document.getElementById('videoPreview');
+      const fileMeta = document.getElementById('fileMeta');
+      const startSlider = document.getElementById('startSlider');
+      const endSlider = document.getElementById('endSlider');
+      const startTimeLabel = document.getElementById('startTimeLabel');
+      const endTimeLabel = document.getElementById('endTimeLabel');
+      const rangeDisplay = document.getElementById('rangeDisplay');
+      const setStartBtn = document.getElementById('setStartBtn');
+      const setEndBtn = document.getElementById('setEndBtn');
+      const captureBtn = document.getElementById('captureBtn');
+      const statusMessage = document.getElementById('statusMessage');
+
+      // 状态变量
+      let currentVideoDuration = 0;        // 视频总时长(秒)
+      let currentStartTime = 0;           // 当前开始时间(秒)
+      let currentEndTime = 0;             // 当前结束时间(秒)
+      let videoLoaded = false;            // 视频元数据是否加载完成
+      let isSeeking = false;              // 防止滑块更新冲突
+
+      // 常量
+      const MIN_SEGMENT_DURATION = 0.05;   // 最小片段长度(秒)  避免零长度
+
+      // ---------- 辅助函数 ----------
+      function formatTime(seconds) {
+        if (isNaN(seconds) || seconds < 0) return '0.0';
+        return seconds.toFixed(1);
+      }
+
+      // 更新UI中与时间相关的所有显示和滑块值 (根据 currentStartTime, currentEndTime)
+      function updateUIFromTimes() {
+        if (!videoLoaded) return;
+
+        // 确保范围合理 (防止结束小于开始)
+        if (currentEndTime < currentStartTime) {
+          currentEndTime = currentStartTime;
+        }
+
+        // 计算滑块百分比 (基于总时长)
+        const duration = currentVideoDuration;
+        if (duration <= 0) return;
+
+        const startPercent = (currentStartTime / duration) * 100;
+        const endPercent = (currentEndTime / duration) * 100;
+
+        // 设置滑块值 (避免触发input事件无限循环，先标记)
+        isSeeking = true;
+
+        startSlider.value = Math.min(100, Math.max(0, startPercent));
+        endSlider.value = Math.min(100, Math.max(0, endPercent));
+
+        // 更新标签
+        startTimeLabel.textContent = `${formatTime(currentStartTime)} s`;
+        endTimeLabel.textContent = `${formatTime(currentEndTime)} s`;
+        rangeDisplay.textContent = `${formatTime(currentStartTime)} – ${formatTime(currentEndTime)} 秒`;
+
+        // 同时确保滑块min/max正确 (已经在加载时设置, 但以防万一)
+        isSeeking = false;
+      }
+
+      // 从滑块百分比更新当前时间 (基于总时长)
+      function updateTimesFromSliders() {
+        if (!videoLoaded || currentVideoDuration <= 0) return;
+
+        // 读取滑块百分比并转换为时间
+        const startPercent = parseFloat(startSlider.value);
+        const endPercent = parseFloat(endSlider.value);
+
+        let newStart = (startPercent / 100) * currentVideoDuration;
+        let newEnd = (endPercent / 100) * currentVideoDuration;
+
+        // 限制范围
+        newStart = Math.max(0, Math.min(newStart, currentVideoDuration));
+        newEnd = Math.max(0, Math.min(newEnd, currentVideoDuration));
+
+        // 保证结束 >= 开始，并且片段长度足够 (最小片段保护)
+        if (newEnd < newStart) {
+          newEnd = newStart;
+        }
+        // 如果片段长度小于最小片段，则相应调整结束时间，但不超过总时长
+        if (newEnd - newStart < MIN_SEGMENT_DURATION) {
+          // 优先尝试增加结束时间
+          if (newStart + MIN_SEGMENT_DURATION <= currentVideoDuration) {
+            newEnd = newStart + MIN_SEGMENT_DURATION;
+          } else {
+            // 否则减少开始时间
+            newStart = Math.max(0, newEnd - MIN_SEGMENT_DURATION);
+          }
+        }
+
+        // 再次边界检查
+        newStart = Math.max(0, Math.min(newStart, currentVideoDuration));
+        newEnd = Math.max(0, Math.min(newEnd, currentVideoDuration));
+
+        // 更新变量
+        currentStartTime = newStart;
+        currentEndTime = newEnd;
+
+        // 更新标签 (滑块UI由updateUIFromTimes处理, 但这里只是显示, 为了避免闪烁, 但后面还是会调用updateUIFromTimes)
+        // 为了减少调用, 这里只更新文字, 滑块值由调用者决定
+        startTimeLabel.textContent = `${formatTime(currentStartTime)} s`;
+        endTimeLabel.textContent = `${formatTime(currentEndTime)} s`;
+        rangeDisplay.textContent = `${formatTime(currentStartTime)} – ${formatTime(currentEndTime)} 秒`;
+      }
+
+      // 重置控件到默认状态 (视频加载后)
+      function resetControlsForVideo() {
+        // 设置滑块范围 (0~100) 默认结束时间 = 总时长
+        currentStartTime = 0;
+        currentEndTime = currentVideoDuration;
+
+        // 更新滑块和标签
+        if (videoLoaded && currentVideoDuration > 0) {
+          startSlider.min = 0;
+          startSlider.max = 100;
+          endSlider.min = 0;
+          endSlider.max = 100;
+          startSlider.value = 0;
+          endSlider.value = 100;
+          startSlider.disabled = false;
+          endSlider.disabled = false;
+          setStartBtn.disabled = false;
+          setEndBtn.disabled = false;
+          captureBtn.disabled = false;
+
+          // 更新标签
+          startTimeLabel.textContent = `0.0 s`;
+          endTimeLabel.textContent = `${formatTime(currentVideoDuration)} s`;
+          rangeDisplay.textContent = `0.0 – ${formatTime(currentVideoDuration)} 秒`;
+
+          // 设置视频预览的当前时间到0 (可选)
+          // videoPreview.currentTime = 0;
+        }
+      }
+
+      // 显示状态消息
+      function setStatus(msg, isError = false) {
+        statusMessage.textContent = msg;
+        statusMessage.style.borderLeftColor = isError ? '#b91c1c' : '#1e3a8a';
+      }
+
+      // 当视频元数据加载完成后，初始化
+      function onVideoMetadataLoaded() {
+        if (!videoPreview.duration || isNaN(videoPreview.duration) || videoPreview.duration <= 0) {
+          setStatus('⚠️ 无法获取视频时长，请尝试其他视频', true);
+          return;
+        }
+
+        currentVideoDuration = videoPreview.duration;
+        videoLoaded = true;
+
+        // 更新文件信息
+        const fileName = videoInput.files[0]?.name || '未知文件';
+        fileMeta.textContent = `${fileName} · ${formatTime(currentVideoDuration)} 秒`;
+
+        // 初始化滑块、按钮等
+        resetControlsForVideo();
+        setStatus(`✅ 视频已加载，时长 ${formatTime(currentVideoDuration)} 秒。拖动滑块选择截取范围。`);
+
+        // 启用相关控件
+        startSlider.disabled = false;
+        endSlider.disabled = false;
+        setStartBtn.disabled = false;
+        setEndBtn.disabled = false;
+        captureBtn.disabled = false;
+
+        // 强制更新一次UI (确保滑块值对应)
+        updateUIFromTimes();
+
+        // 设置预览视频当前时间为开始时间 (0)
+        videoPreview.currentTime = 0;
+      }
+
+      // 处理文件选择
+      videoInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) {
+          // 重置
+          videoLoaded = false;
+          currentVideoDuration = 0;
+          fileMeta.textContent = '未选择文件';
+          startSlider.disabled = true;
+          endSlider.disabled = true;
+          setStartBtn.disabled = true;
+          setEndBtn.disabled = true;
+          captureBtn.disabled = true;
+          statusMessage.textContent = '👋 请先选择一个视频文件';
+          videoPreview.removeAttribute('src');
+          videoPreview.load();
+          return;
+        }
+
+        // 检查是否为视频类型
+        if (!file.type.startsWith('video/')) {
+          setStatus('❌ 请选择有效的视频文件（如 mp4, webm 等）', true);
+          videoInput.value = '';
+          return;
+        }
+
+        // 释放之前的URL
+        if (videoPreview.src && videoPreview.src.startsWith('blob:')) {
+          URL.revokeObjectURL(videoPreview.src);
+        }
+
+        // 创建新的blob URL
+        const videoUrl = URL.createObjectURL(file);
+        videoPreview.src = videoUrl;
+        videoPreview.load();
+
+        // 重置状态，等待metadata加载
+        videoLoaded = false;
+        setStatus('⏳ 正在加载视频元数据...');
+        startSlider.disabled = true;
+        endSlider.disabled = true;
+        setStartBtn.disabled = true;
+        setEndBtn.disabled = true;
+        captureBtn.disabled = true;
+        fileMeta.textContent = `加载中...`;
+
+        // 可以清除旧的时长信息
+        currentStartTime = 0;
+        currentEndTime = 0;
+      });
+
+      // 监听视频元数据加载完成事件
+      videoPreview.addEventListener('loadedmetadata', function() {
+        // 对于某些浏览器，需要稍微延迟以确保duration可用
+        setTimeout(() => {
+          onVideoMetadataLoaded();
+        }, 50);
+      });
+
+      // 错误处理
+      videoPreview.addEventListener('error', function(e) {
+        setStatus('❌ 视频加载出错，请检查文件是否损坏或格式不支持', true);
+        videoLoaded = false;
+        startSlider.disabled = true;
+        endSlider.disabled = true;
+        setStartBtn.disabled = true;
+        setEndBtn.disabled = true;
+        captureBtn.disabled = true;
+      });
+
+      // ---------- 滑块交互 ----------
+      // 开始滑块移动
+      startSlider.addEventListener('input', function(e) {
+        if (!videoLoaded || isSeeking) return;
+        const percent = parseFloat(e.target.value);
+        const duration = currentVideoDuration;
+        if (duration <= 0) return;
+
+        let newStart = (percent / 100) * duration;
+        newStart = Math.max(0, Math.min(newStart, duration));
+
+        // 保证开始不大于结束
+        let newEnd = currentEndTime;
+        if (newStart > newEnd) {
+          // 如果开始超过结束，则将结束也推到新开始位置
+          newEnd = newStart;
+          // 但是要保证长度最小，但暂时不管，后面片段长度保护在update里会处理。
+          // 我们这里直接更新，然后调用通用更新逻辑
+        }
+        // 保证最小片段长度 (在updateTimesFromSliders中有，但这里我们想实时反映)
+        // 所以采用：先赋值，然后运行一个保护函数
+        currentStartTime = newStart;
+        currentEndTime = newEnd;
+
+        // 保护最小片段长度（通过调整结束时间）
+        if (currentEndTime - currentStartTime < MIN_SEGMENT_DURATION) {
+          if (currentStartTime + MIN_SEGMENT_DURATION <= duration) {
+            currentEndTime = currentStartTime + MIN_SEGMENT_DURATION;
+          } else {
+            currentStartTime = Math.max(0, currentEndTime - MIN_SEGMENT_DURATION);
+          }
+        }
+
+        // 重新更新UI (滑块位置会修正)
+        updateUIFromTimes();
+      });
+
+      // 结束滑块移动
+      endSlider.addEventListener('input', function(e) {
+        if (!videoLoaded || isSeeking) return;
+        const percent = parseFloat(e.target.value);
+        const duration = currentVideoDuration;
+        if (duration <= 0) return;
+
+        let newEnd = (percent / 100) * duration;
+        newEnd = Math.max(0, Math.min(newEnd, duration));
+
+        // 保证结束不小于开始
+        let newStart = currentStartTime;
+        if (newEnd < newStart) {
+          // 如果结束小于开始，则开始也调整到新结束位置
+          newStart = newEnd;
+        }
+
+        currentStartTime = newStart;
+        currentEndTime = newEnd;
+
+        // 保护最小片段长度
+        if (currentEndTime - currentStartTime < MIN_SEGMENT_DURATION) {
+          if (currentStartTime + MIN_SEGMENT_DURATION <= duration) {
+            currentEndTime = currentStartTime + MIN_SEGMENT_DURATION;
+          } else {
+            currentStartTime = Math.max(0, currentEndTime - MIN_SEGMENT_DURATION);
+          }
+        }
+
+        updateUIFromTimes();
+      });
+
+      // 按钮：将当前视频播放时间设为开始时间
+      setStartBtn.addEventListener('click', function() {
+        if (!videoLoaded) return;
+        const currentPlayTime = videoPreview.currentTime;
+        if (isNaN(currentPlayTime)) return;
+
+        let newStart = Math.max(0, Math.min(currentPlayTime, currentVideoDuration));
+        // 如果新开始大于当前结束，则需调整结束
+        if (newStart > currentEndTime) {
+          currentEndTime = newStart;
+        }
+        currentStartTime = newStart;
+
+        // 确保最小长度
+        if (currentEndTime - currentStartTime < MIN_SEGMENT_DURATION) {
+          if (currentStartTime + MIN_SEGMENT_DURATION <= currentVideoDuration) {
+            currentEndTime = currentStartTime + MIN_SEGMENT_DURATION;
+          } else {
+            currentStartTime = Math.max(0, currentEndTime - MIN_SEGMENT_DURATION);
+          }
+        }
+
+        updateUIFromTimes();
+        setStatus(`▶ 开始时间设为 ${formatTime(currentStartTime)} 秒`);
+      });
+
+      // 按钮：将当前视频播放时间设为结束时间
+      setEndBtn.addEventListener('click', function() {
+        if (!videoLoaded) return;
+        const currentPlayTime = videoPreview.currentTime;
+        if (isNaN(currentPlayTime)) return;
+
+        let newEnd = Math.max(0, Math.min(currentPlayTime, currentVideoDuration));
+        if (newEnd < currentStartTime) {
+          currentStartTime = newEnd;
+        }
+        currentEndTime = newEnd;
+
+        if (currentEndTime - currentStartTime < MIN_SEGMENT_DURATION) {
+          if (currentStartTime + MIN_SEGMENT_DURATION <= currentVideoDuration) {
+            currentEndTime = currentStartTime + MIN_SEGMENT_DURATION;
+          } else {
+            currentStartTime = Math.max(0, currentEndTime - MIN_SEGMENT_DURATION);
+          }
+        }
+
+        updateUIFromTimes();
+        setStatus(`⏹ 结束时间设为 ${formatTime(currentEndTime)} 秒`);
+      });
+
+      // ---------- 截取片段核心功能 ----------
+      captureBtn.addEventListener('click', async function() {
+        if (!videoLoaded || !currentVideoDuration) {
+          setStatus('⚠️ 视频未加载完成', true);
+          return;
+        }
+
+        const start = currentStartTime;
+        const end = currentEndTime;
+
+        if (end - start < MIN_SEGMENT_DURATION) {
+          setStatus('❌ 片段太短，请调整范围', true);
+          return;
+        }
+
+        setStatus('⏳ 正在截取片段，请稍候...');
+        captureBtn.disabled = true;
+
+        // 使用 MediaRecorder + canvas 截取视频片段 (纯前端方案)
+        // 注意：由于跨域和隐私限制，需要视频源支持CORS或者blob URL（本地文件可以）
+        try {
+          // 创建一个离屏canvas用于绘制视频帧
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+
+          // 获取视频原始尺寸
+          const videoWidth = videoPreview.videoWidth;
+          const videoHeight = videoPreview.videoHeight;
+
+          if (videoWidth === 0 || videoHeight === 0) {
+            throw new Error('无法获取视频尺寸');
+          }
+
+          canvas.width = videoWidth;
+          canvas.height = videoHeight;
+
+          // 检查MediaRecorder支持
+          if (typeof MediaRecorder === 'undefined') {
+            throw new Error('浏览器不支持 MediaRecorder');
+          }
+
+          // 确定mime类型
+          let mimeType = 'video/webm';
+          if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9')) {
+            mimeType = 'video/webm;codecs=vp9';
+          } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8')) {
+            mimeType = 'video/webm;codecs=vp8';
+          } else if (MediaRecorder.isTypeSupported('video/mp4')) {
+            mimeType = 'video/mp4';
+          } else {
+            // 默认使用webm
+            mimeType = 'video/webm';
+          }
+
+          // 创建流
+          const stream = canvas.captureStream(30); // 30fps
+
+          // 可选：添加音频轨道 (如果视频有音频)
+          // 注意: 从video元素捕获音频需要video元素已加载音频且未静音
+          try {
+            const audioStream = videoPreview.captureStream ? videoPreview.captureStream() : null;
+            if (audioStream) {
+              const audioTracks = audioStream.getAudioTracks();
+              if (audioTracks.length > 0) {
+                audioTracks.forEach(track => stream.addTrack(track));
+              }
+            }
+          } catch (audioErr) {
+            console.warn('无法捕获音频，片段将无声', audioErr);
+          }
+
+          // 配置MediaRecorder
+          const recorder = new MediaRecorder(stream, { mimeType: mimeType });
+          const chunks = [];
+
+          recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) {
+              chunks.push(e.data);
+            }
+          };
+
+          // 记录完成后的处理
+          const recordingPromise = new Promise((resolve, reject) => {
+            recorder.onstop = () => {
+              const blob = new Blob(chunks, { type: mimeType });
+              resolve(blob);
+            };
+            recorder.onerror = (err) => reject(err);
+          });
+
+          // 将视频当前时间设为开始时间
+          videoPreview.currentTime = start;
+          await new Promise((resolve) => {
+            const onSeeked = () => {
+              videoPreview.removeEventListener('seeked', onSeeked);
+              resolve();
+            };
+            videoPreview.addEventListener('seeked', onSeeked);
+            // 超时保护
+            setTimeout(resolve, 2000);
+          });
+
+          // 绘制第一帧
+          ctx.drawImage(videoPreview, 0, 0, canvas.width, canvas.height);
+
+          // 开始录制
+          recorder.start(100); // 每100ms收集一次数据
+
+          // 设置一个定时器来绘制帧 (使用requestAnimationFrame循环)
+          let animationFrameId;
+          let recordingActive = true;
+
+          const drawFrame = () => {
+            if (!recordingActive) return;
+            if (videoPreview.currentTime >= end || videoPreview.ended) {
+              // 到达结束时间，停止录制
+              recordingActive = false;
+              if (recorder.state === 'recording') {
+                recorder.stop();
+              }
+              return;
+            }
+            // 绘制当前帧
+            ctx.drawImage(videoPreview, 0, 0, canvas.width, canvas.height);
+            animationFrameId = requestAnimationFrame(drawFrame);
+          };
+
+          // 启动绘制循环
+          animationFrameId = requestAnimationFrame(drawFrame);
+
+          // 同时播放视频（静音处理可选，因为我们是canvas流绘制，视频声音不需要）
+          videoPreview.muted = true; // 避免声音干扰，音频轨已单独捕获
+          await videoPreview.play();
+
+          // 等待录制结束（即视频到达结束时间）
+          // 但是recorder可能在drawFrame中已经stop。我们需要等待recordingPromise
+          // 同时当视频到达结束时间，也要确保停止
+          const stopChecker = setInterval(() => {
+            if (videoPreview.currentTime >= end || videoPreview.ended) {
+              clearInterval(stopChecker);
+              recordingActive = false;
+              cancelAnimationFrame(animationFrameId);
+              if (recorder.state === 'recording') {
+                recorder.stop();
+              }
+              // 暂停视频
+              videoPreview.pause();
+            }
+          }, 50);
+
+          // 安全超时：如果超过预期时间5秒还没停，强制停止
+          const safetyTimeout = setTimeout(() => {
+            clearInterval(stopChecker);
+            recordingActive = false;
+            cancelAnimationFrame(animationFrameId);
+            if (recorder.state === 'recording') {
+              recorder.stop();
+            }
+            videoPreview.pause();
+          }, (end - start) * 1000 + 5000);
+
+          // 等待录制完成
+          const blob = await recordingPromise;
+          clearTimeout(safetyTimeout);
+          clearInterval(stopChecker);
+          recordingActive = false;
+          cancelAnimationFrame(animationFrameId);
+
+          // 恢复视频状态
+          videoPreview.muted = false;
+          videoPreview.pause();
+          videoPreview.currentTime = start; // 回到开始时间
+
+          // 提供下载
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `clip_${formatTime(start)}-${formatTime(end)}.${mimeType.includes('mp4') ? 'mp4' : 'webm'}`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+          setStatus(`✅ 片段已生成并开始下载 (${formatTime(start)} – ${formatTime(end)} 秒)`);
+        } catch (err) {
+          console.error(err);
+          setStatus(`❌ 截取失败: ${err.message || '未知错误'}`, true);
+        } finally {
+          captureBtn.disabled = false;
+          // 确保视频暂停
+          videoPreview.pause();
+        }
+      });
+
+      // 初始化状态
+      startSlider.disabled = true;
+      endSlider.disabled = true;
+      setStartBtn.disabled = true;
+      setEndBtn.disabled = true;
+      captureBtn.disabled = true;
+
+      // 清理blob url (页面关闭时)
+      window.addEventListener('beforeunload', function() {
+        if (videoPreview.src && videoPreview.src.startsWith('blob:')) {
+          URL.revokeObjectURL(videoPreview.src);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
