@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>神经网络权重更新动画 · 权重标注 + 输出变化</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: #0b0e17;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      color: #eef3ff;
+    }
+    .container {
+      max-width: 1280px;
+      width: 100%;
+      background: #131826;
+      border-radius: 40px;
+      padding: 25px 28px 32px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(80, 140, 255, 0.2);
+    }
+    h1 {
+      text-align: center;
+      font-weight: 400;
+      font-size: 1.8rem;
+      letter-spacing: 0.5px;
+      margin-top: 0;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #c0d0ff, #7f9cf5);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .subtitle {
+      text-align: center;
+      color: #8e9bb5;
+      margin-bottom: 18px;
+      font-size: 0.92rem;
+      border-bottom: 1px solid #263048;
+      padding-bottom: 14px;
+    }
+    .control-panel {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #1a2130;
+      padding: 12px 20px;
+      border-radius: 60px;
+      margin-bottom: 18px;
+      border: 1px solid #2a3750;
+    }
+    .btn {
+      background: #2a3650;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 40px;
+      color: #eef3ff;
+      font-weight: 500;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid #40557a;
+    }
+    .btn:hover {
+      background: #3a4b68;
+      border-color: #7f9cf5;
+      box-shadow: 0 0 15px rgba(100, 150, 255, 0.4);
+      transform: scale(1.02);
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; pointer-events: none; }
+    .btn.active-btn {
+      background: #2d4a6b;
+      border-color: #7f9cf5;
+      box-shadow: 0 0 20px rgba(127, 156, 245, 0.6);
+    }
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #b8caf0;
+      font-size: 0.88rem;
+      background: #101624;
+      padding: 4px 14px 4px 12px;
+      border-radius: 40px;
+      border: 1px solid #2a3750;
+    }
+    .slider-group input[type="range"] {
+      width: 110px;
+      accent-color: #7f9cf5;
+      cursor: pointer;
+    }
+    .slider-group span {
+      min-width: 36px;
+      text-align: right;
+      color: #b0c4e8;
+      font-weight: 500;
+    }
+    .canvas-wrapper {
+      background: #0d121f;
+      border-radius: 28px;
+      padding: 14px 12px 10px;
+      box-shadow: 0 8px 18px #00000060, inset 0 0 0 1px #2e3a52;
+      margin-bottom: 16px;
+      position: relative;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9.4;
+      border-radius: 18px;
+      background: #0a0e16;
+      display: block;
+      box-shadow: 0 0 0 1px #2a344a;
+    }
+    .phase-indicator {
+      position: absolute;
+      top: 24px;
+      right: 26px;
+      background: rgba(15, 22, 36, 0.92);
+      border: 1px solid #3a4f72;
+      padding: 7px 16px;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px #00000060;
+    }
+    .phase-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #7f9cf5;
+      box-shadow: 0 0 10px currentColor;
+    }
+    .metric-board {
+      display: flex;
+      justify-content: space-around;
+      background: #101725;
+      border-radius: 40px;
+      padding: 11px 18px;
+      border: 1px solid #253247;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .metric-item {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      font-size: 0.92rem;
+    }
+    .metric-item .label { color: #8a9cc2; }
+    .metric-item .value {
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      color: #c6dbff;
+      font-weight: 600;
+      background: #1b2336;
+      padding: 3px 11px;
+      border-radius: 30px;
+      border: 1px solid #2e405e;
+    }
+    .metric-item .value.flash {
+      background: #3a5a8a;
+      border-color: #7f9cf5;
+      color: #ffffff;
+      transition: 0.1s;
+    }
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 22px;
+      margin-top: 13px;
+      font-size: 0.82rem;
+      color: #8e9bb5;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.4);
+    }
+    .dot.orange { background: #ffaa33; }
+    .dot.green { background: #66cc33; }
+    .dot.red { background: #ff4d6d; }
+    .line-sample {
+      width: 22px;
+      height: 3px;
+      background: #7f9cf5;
+      border-radius: 2px;
+    }
+    .line-sample.thick { height: 6px; background: #ffaa33; }
+    .note {
+      color: #7183a5;
+      text-align: center;
+      font-size: 0.82rem;
+      margin-top: 14px;
+      font-style: italic;
+      border-top: 1px solid #1f2a3c;
+      padding-top: 12px;
+    }
+    .note strong { color: #9bb3e0; font-weight: 500; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🧠 神经网络权重更新 · 数值标注与输出演化</h1>
+  <div class="subtitle">连接线直接显示权重值 · 更新时闪烁并显示 Δw · 右侧实时输出仪表与趋势曲线</div>
+
+  <!-- 控制栏 -->
+  <div class="control-panel">
+    <button class="btn" id="forwardBtn">▶ 前向传播</button>
+    <button class="btn" id="backwardBtn">◀ 反向传播 & 更新</button>
+    <button class="btn" id="autoBtn">🔄 自动训练</button>
+    <button class="btn" id="resetBtn">⟲ 重置</button>
+    <div class="slider-group">
+      <span>学习率</span>
+      <input type="range" id="lrSlider" min="0.01" max="0.5" step="0.01" value="0.15">
+      <span id="lrValue">0.15</span>
+    </div>
+  </div>
+
+  <!-- 主画布 -->
+  <div class="canvas-wrapper">
+    <canvas id="nnCanvas" width="1160" height="620"></canvas>
+    <div class="phase-indicator" id="phaseIndicator">
+      <span class="phase-dot" id="phaseDot"></span>
+      <span id="phaseText">准备就绪</span>
+    </div>
+  </div>
+
+  <!-- 指标面板 -->
+  <div class="metric-board">
+    <div class="metric-item"><span class="label">🎯 目标输出</span><span class="value">1.000</span></div>
+    <div class="metric-item"><span class="label">📊 当前输出</span><span class="value" id="outputVal">0.500</span></div>
+    <div class="metric-item"><span class="label">📉 损失 MSE</span><span class="value" id="lossVal">0.2500</span></div>
+    <div class="metric-item"><span class="label">🔄 迭代次数</span><span class="value" id="iterVal">0</span></div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="dot orange"></span> 输入层 (3)</div>
+    <div class="legend-item"><span class="dot green"></span> 隐藏层 (4+4+4)</div>
+    <div class="legend-item"><span class="dot red"></span> 输出层 (1)</div>
+    <div class="legend-item"><span class="line-sample"></span> 权重弱</div>
+    <div class="legend-item"><span class="line-sample thick"></span> 权重强</div>
+    <div class="legend-item" style="color:#ffaa33;">⚡ 更新闪烁 + Δ值</div>
+  </div>
+
+  <div class="note">
+    <strong>🎯 演示说明：</strong> 线上数字为当前权重值；反向传播更新时旧权重会<strong>橙色闪烁</strong>并显示变化量 <code>Δw</code>；
+    右侧输出仪表盘与趋势曲线实时反映输出值向目标值(1.000)逼近的过程。
+  </div>
+</div>
+
+<script>
+(function(){
+  // ---------- 网络结构 ----------
+  const layers = [
+    { count: 3, color: '#ffaa33' },
+    { count: 4, color: '#66cc33' },
+    { count: 4, color: '#66cc33' },
+    { count: 4, color: '#66cc33' },
+    { count: 1, color: '#ff4d6d' }
+  ];
+
+  const canvas = document.getElementById('nnCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  // 网络区域宽度 (左侧)，右侧留出输出仪表盘空间
+  const NET_RIGHT = 860;
+  const layerX = [110, 290, 470, 650, 800];
+  const nodeRadius = 19;
+
+  // 节点
+  const nodes = [];
+  layers.forEach((layer, li) => {
+    const x = layerX[li];
+    const count = layer.count;
+    const totalH = (count - 1) * 82;
+    const startY = H/2 - totalH/2 - 10; // 稍微上移给底部标签留空间
+    const layerNodes = [];
+    for (let ni = 0; ni < count; ni++) {
+      const y = startY + ni * 82;
+      layerNodes.push({
+        x, y,
+        value: 0.5,
+        bias: (Math.random() - 0.5) * 0.8,
+        error: 0,
+        prevValue: 0.5
+      });
+    }
+    nodes.push(layerNodes);
+  });
+
+  // 权重
+  const weights = [];
+  for (let li = 0; li < layers.length - 1; li++) {
+    const fromCount = layers[li].count;
+    const toCount = layers[li+1].count;
+    const layerWeights = [];
+    for (let i = 0; i < fromCount; i++) {
+      const row = [];
+      for (let j = 0; j < toCount; j++) {
+        row.push((Math.random() - 0.5) * 1.4);
+      }
+      layerWeights.push(row);
+    }
+    weights.push(layerWeights);
+  }
+
+  // 权重变化记录 (用于显示 Δ 和闪烁)
+  let weightChanges = []; // { li, i, j, delta, alpha, x, y }
+  // 输出历史 (趋势曲线)
+  const outputHistory = [];
+  let maxHistory = 40;
+
+  const targetOutput = 1.0;
+  let currentOutput = 0.5;
+  let prevOutput = 0.5;
+  let loss = 0.25;
+  let iteration = 0;
+  let learningRate = 0.15;
+
+  // 动画状态
+  let particles = [];
+  let animationFrame = null;
+  let autoTrain = false;
+  let autoTimer = null;
+  let currentPhase = 'idle';
+  let outputFlashTimer = null;
+
+  const phaseText = document.getElementById('phaseText');
+  const phaseDot = document.getElementById('phaseDot');
+  const autoBtn = document.getElementById('autoBtn');
+  const outputValEl = document.getElementById('outputVal');
+
+  // ---------- 工具 ----------
+  function setPhase(phase) {
+    currentPhase = phase;
+    if (phase === 'forward') {
+      phaseText.textContent = '前向传播中... (左 → 右)';
+      phaseDot.style.background = '#7f9cf5';
+      phaseDot.style.color = '#7f9cf5';
+    } else if (phase === 'backward') {
+      phaseText.textContent = '反向传播中... 权重更新';
+      phaseDot.style.background = '#ffaa33';
+      phaseDot.style.color = '#ffaa33';
+    } else {
+      phaseText.textContent = autoTrain ? '自动训练循环中' : '准备就绪';
+      phaseDot.style.background = '#66cc33';
+      phaseDot.style.color = '#66cc33';
+    }
+  }
+
+  function randomizeInputs() {
+    nodes[0].forEach(n => {
+      n.value = Math.random() * 0.8 + 0.1;
+    });
+  }
+
+  function flashOutputValue() {
+    if (outputFlashTimer) clearTimeout(outputFlashTimer);
+    outputValEl.classList.add('flash');
+    outputFlashTimer = setTimeout(() => {
+      outputValEl.classList.remove('flash');
+    }, 350);
+  }
+
+  // ---------- 前向传播 ----------
+  function forwardPass(saveStates = true) {
+    for (let li = 1; li < layers.length; li++) {
+      const prevNodes = nodes[li-1];
+      const currNodes = nodes[li];
+      const layerW = weights[li-1];
+      
+      for (let j = 0; j < currNodes.length; j++) {
+        let sum = currNodes[j].bias;
+        for (let i = 0; i < prevNodes.length; i++) {
+          sum += prevNodes[i].value * layerW[i][j];
+        }
+        const val = 1 / (1 + Math.exp(-sum));
+        if (saveStates) {
+          currNodes[j].prevValue = currNodes[j].value;
+          currNodes[j].value = val;
+        }
+        if (li === layers.length - 1) {
+          prevOutput = currentOutput;
+          currentOutput = val;
+        }
+      }
+    }
+    loss = (currentOutput - targetOutput) ** 2;
+    
+    // 记录历史
+    outputHistory.push(currentOutput);
+    if (outputHistory.length > maxHistory) outputHistory.shift();
+    
+    updateMetrics();
+    flashOutputValue();
+  }
+
+  // ---------- 反向传播 & 权重更新 ----------
+  function backwardPass() {
+    const outNode = nodes[layers.length-1][0];
+    const deltaOut = 2 * (outNode.value - targetOutput) * outNode.value * (1 - outNode.value);
+    outNode.error = deltaOut;
+
+    for (let li = layers.length - 2; li >= 1; li--) {
+      const currNodes = nodes[li];
+      const nextNodes = nodes[li+1];
+      const layerW = weights[li];
+      for (let i = 0; i < currNodes.length; i++) {
+        let sum = 0;
+        for (let j = 0; j < nextNodes.length; j++) {
+          sum += nextNodes[j].error * layerW[i][j];
+        }
+        const val = currNodes[i].value;
+        currNodes[i].error = sum * val * (1 - val);
+      }
+    }
+
+    // 更新权重并记录变化
+    weightChanges = [];
+    for (let li = 0; li < layers.length - 1; li++) {
+      const prevNodes = nodes[li];
+      const nextNodes = nodes[li+1];
+      const layerW = weights[li];
+      
+      for (let i = 0; i < prevNodes.length; i++) {
+        for (let j = 0; j < nextNodes.length; j++) {
+          const grad = nextNodes[j].error * prevNodes[i].value;
+          const oldW = layerW[i][j];
+          let newW = oldW - learningRate * grad;
+          newW = Math.max(-2.5, Math.min(2.5, newW));
+          layerW[i][j] = newW;
+          const delta = newW - oldW;
+          if (Math.abs(delta) > 0.005) {
+            // 计算标注位置 (线段中点)
+            const midX = (prevNodes[i].x + nextNodes[j].x) / 2;
+            const midY = (prevNodes[i].y + nextNodes[j].y) / 2;
+            weightChanges.push({
+              li, i, j, delta,
+              alpha: 1.0,
+              midX, midY
+            });
+          }
+        }
+      }
+      for (let j = 0; j < nextNodes.length; j++) {
+        nextNodes[j].bias -= learningRate * nextNodes[j].error;
+        nextNodes[j].bias = Math.max(-2.5, Math.min(2.5, nextNodes[j].bias));
+      }
+    }
+
+    iteration++;
+    updateMetrics();
+  }
+
+  // ---------- 绘制网络 ----------
+  function drawNetwork() {
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. 连接线
+    for (let li = 0; li < layers.length - 1; li++) {
+      const fromNodes = nodes[li];
+      const toNodes = nodes[li+1];
+      const layerW = weights[li];
+
+      for (let i = 0; i < fromNodes.length; i++) {
+        for (let j = 0; j < toNodes.length; j++) {
+          const wVal = layerW[i][j];
+          const absW = Math.abs(wVal);
+          const lineWidth = 0.7 + absW * 2.0;
+          const opacity = 0.22 + absW * 0.4;
+          let color = wVal >= 0 
+            ? `rgba(100, 180, 255, ${opacity})` 
+            : `rgba(255, 120, 100, ${opacity})`;
+          
+          ctx.beginPath();
+          ctx.moveTo(fromNodes[i].x, fromNodes[i].y);
+          ctx.lineTo(toNodes[j].x, toNodes[j].y);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = lineWidth;
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 2. 节点
+    nodes.forEach((layerNodes, li) => {
+      const layerColor = layers[li].color;
+      layerNodes.forEach(node => {
+        const val = Math.min(1, Math.max(0, node.value));
+        const brightness = 0.4 + val * 0.6;
+        
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, nodeRadius + 5, 0, 2 * Math.PI);
+        ctx.fillStyle = layerColor + '28';
+        ctx.fill();
+        
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, nodeRadius, 0, 2 * Math.PI);
+        ctx.fillStyle = layerColor;
+        ctx.shadowColor = layerColor;
+        ctx.shadowBlur = 14 * brightness;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.font = 'bold 11px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#0a0e16';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(val.toFixed(2), node.x, node.y);
+      });
+    });
+
+    // 3. 底部标签
+    const labelY = H - 52;
+    const labelWidth = 140;
+    const labelHeight = 38;
+    
+    ctx.fillStyle = '#ffaa33';
+    ctx.fillRect(layerX[0] - labelWidth/2, labelY, labelWidth, labelHeight);
+    ctx.fillStyle = '#0a0e16';
+    ctx.font = 'bold 13px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('INPUT LAYER', layerX[0], labelY + labelHeight/2);
+    
+    ctx.fillStyle = '#66cc33';
+    ctx.fillRect(layerX[2] - labelWidth/2, labelY, labelWidth, labelHeight);
+    ctx.fillStyle = '#0a0e16';
+    ctx.fillText('HIDDEN LAYERS', layerX[2], labelY + labelHeight/2);
+    
+    ctx.fillStyle = '#ff4d6d';
+    ctx.fillRect(layerX[4] - labelWidth/2 + 10, labelY, labelWidth, labelHeight);
+    ctx.fillStyle = '#0a0e16';
+    ctx.fillText('OUTPUT LAYER', layerX[4] + 10, labelY + labelHeight/2);
+
+    // 输入输出箭头
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.fillStyle = '#ffffff';
+    nodes[0].forEach(node => {
+      ctx.beginPath();
+      ctx.moveTo(node.x - 55, node.y);
+      ctx.lineTo(node.x - 24, node.y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(node.x - 24, node.y);
+      ctx.lineTo(node.x - 33, node.y - 6);
+      ctx.lineTo(node.x - 33, node.y + 6);
+      ctx.closePath();
+      ctx.fill();
+    });
+    
+    const outNode = nodes[layers.length-1][0];
+    ctx.beginPath();
+    ctx.moveTo(outNode.x + 25, outNode.y);
+    ctx.lineTo(outNode.x + 55, outNode.y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(outNode.x + 55, outNode.y);
+    ctx.lineTo(outNode.x + 46, outNode.y - 6);
+    ctx.lineTo(outNode.x + 46, outNode.y + 6);
+    ctx.closePath();
+    ctx.fill();
+
+    // 4. 权重数值标注 (每条线中点，带深色底)
+    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    
+    for (let li = 0; li < layers.length - 1; li++) {
+      const fromNodes = nodes[li];
+      const toNodes = nodes[li+1];
+      const layerW = weights[li];
+      for (let i = 0; i < fromNodes.length; i++) {
+        for (let j = 0; j < toNodes.length; j++) {
+          const wVal = layerW[i][j];
+          // 中点 (稍微偏移避免完全重叠)
+          const mx = (fromNodes[i].x + toNodes[j].x) / 2 + (j - 0.5) * 4;
+          const my = (fromNodes[i].y + toNodes[j].y) / 2 + (i - 0.5) * 3;
+          
+          // 寻找是否有该权重的变化记录
+          const change = weightChanges.find(c => c.li === li && c.i === i && c.j === j);
+          if (change && change.alpha > 0) {
+            // 闪烁高亮背景
+            ctx.fillStyle = `rgba(255, 170, 51, ${change.alpha * 0.5})`;
+            ctx.beginPath();
+            ctx.roundRect(mx - 20, my - 9, 40, 18, 6);
+            ctx.fill();
+            // 显示 Δ 值
+            ctx.fillStyle = change.delta >= 0 ? '#90ee90' : '#ff8a8a';
+            ctx.font = 'bold 9px "JetBrains Mono", monospace';
+            const sign = change.delta >= 0 ? '+' : '';
+            ctx.fillText(`${sign}${change.delta.toFixed(2)}`, mx, my - 12);
+          }
+          
+          // 权重背景小标签
+          ctx.fillStyle = 'rgba(10, 14, 22, 0.75)';
+          ctx.beginPath();
+          ctx.roundRect(mx - 16, my - 6, 32, 12, 4);
+          ctx.fill();
+          
+          // 权重数值 (颜色随正负)
+          ctx.fillStyle = wVal >= 0 ? '#8ab8ff' : '#ff9a8a';
+          ctx.font = '9px "JetBrains Mono", monospace';
+          ctx.fillText(wVal.toFixed(2), mx, my);
+        }
+      }
+    }
+
+    // 5. 粒子
+    if (particles.length > 0) {
+      particles.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, 2 * Math.PI);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      });
+    }
+
+    // 6. 右侧输出仪表盘区域
+    drawOutputPanel();
+  }
+
+  // ---------- 右侧输出仪表盘 ----------
+  function drawOutputPanel() {
+    const panelX = 910;
+    const panelW = 230;
+    const panelH = 230;
+    const panelY = 50;
+
+    // 面板背景
+    ctx.fillStyle = 'rgba(16, 24, 38, 0.85)';
+    ctx.beginPath();
+    ctx.roundRect(panelX, panelY, panelW, panelH, 20);
+    ctx.fill();
+    ctx.strokeStyle = '#2e405e';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 标题
+    ctx.font = 'bold 13px "Segoe UI", sans-serif';
+    ctx.fillStyle = '#b0c4e8';
+    ctx.textAlign = 'center';
+    ctx.fillText('输出结果实时监控', panelX + panelW/2, panelY + 25);
+
+    // 大号输出值
+    const outText = currentOutput.toFixed(3);
+    ctx.font = 'bold 42px "JetBrains Mono", monospace';
+    const outColor = Math.abs(currentOutput - targetOutput) < 0.05 ? '#90ee90' : '#ffaa33';
+    ctx.fillStyle = outColor;
+    ctx.shadowColor = outColor;
+    ctx.shadowBlur = 18;
+    ctx.fillText(outText, panelX + panelW/2, panelY + 85);
+    ctx.shadowBlur = 0;
+
+    // 目标值与差值
+    ctx.font = '12px "Segoe UI", sans-serif';
+    ctx.fillStyle = '#8a9cc2';
+    ctx.fillText(`目标: 1.000`, panelX + panelW/2, panelY + 115);
+    
+    const diff = currentOutput - targetOutput;
+    ctx.fillStyle = diff >= 0 ? '#90ee90' : '#ff8a8a';
+    ctx.fillText(`误差: ${diff >= 0 ? '+' : ''}${diff.toFixed(3)}`, panelX + panelW/2, panelY + 135);
+
+    // 水平进度条 (输出 vs 目标)
+    const barX = panelX + 25;
+    const barY = panelY + 150;
+    const barW = panelW - 50;
+    const barH = 16;
+    
+    ctx.fillStyle = '#1b2538';
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barW, barH, 8);
+    ctx.fill();
+    
+    const progress = Math.min(1, Math.max(0, currentOutput));
+    ctx.fillStyle = outColor;
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barW * progress, barH, 8);
+    ctx.fill();
+    
+    // 目标线 (1.0 位置 = 最右)
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(barX + barW, barY - 3);
+    ctx.lineTo(barX + barW, barY + barH + 3);
+    ctx.stroke();
+
+    // 趋势曲线区域
+    const chartX = panelX + 15;
+    const chartY = panelY + 185;
+    const chartW = panelW - 30;
+    const chartH = 30;
+    
+    ctx.fillStyle = '#0d1420';
+    ctx.beginPath();
+    ctx.roundRect(chartX, chartY, chartW, chartH, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#2a3a54';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    
+    // 目标水平线
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(chartX, chartY + 2); // 1.0 映射到顶部
+    ctx.lineTo(chartX + chartW, chartY + 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    // 绘制历史曲线
+    if (outputHistory.length > 1) {
+      ctx.beginPath();
+      for (let i = 0; i < outputHistory.length; i++) {
+        const px = chartX + (i / (maxHistory - 1)) * chartW;
+        const py = chartY + chartH - (outputHistory[i] * (chartH - 4) + 2);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = '#7f9cf5';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      
+      // 当前点
+      const lastX = chartX + ((outputHistory.length - 1) / (maxHistory - 1)) * chartW;
+      const lastY = chartY + chartH - (outputHistory[outputHistory.length - 1] * (chartH - 4) + 2);
+      ctx.beginPath();
+      ctx.arc(lastX, lastY, 3, 0, 2 * Math.PI);
+      ctx.fillStyle = '#ffaa33';
+      ctx.fill();
+    }
+  }
+
+  // 扩展 CanvasRenderingContext2D 支持 roundRect (如果浏览器不支持)
+  if (!CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+      if (w < 2 * r) r = w / 2;
+      if (h < 2 * r) r = h / 2;
+      this.moveTo(x + r, y);
+      this.arcTo(x + w, y, x + w, y + h, r);
+      this.arcTo(x + w, y + h, x, y + h, r);
+      this.arcTo(x, y + h, x, y, r);
+      this.arcTo(x, y, x + w, y, r);
+      this.closePath();
+      return this;
+    };
+  }
+
+  // ---------- 粒子动画 ----------
+  function createForwardParticles() {
+    particles = [];
+    for (let li = 0; li < layers.length - 1; li++) {
+      const fromNodes = nodes[li];
+      const toNodes = nodes[li+1];
+      for (let i = 0; i < fromNodes.length; i++) {
+        for (let j = 0; j < toNodes.length; j++) {
+          const start = fromNodes[i];
+          const end = toNodes[j];
+          const wVal = weights[li][i][j];
+          if (Math.random() < 0.4 + Math.abs(wVal) * 0.25) {
+            particles.push({
+              x: start.x, y: start.y,
+              startX: start.x, startY: start.y,
+              endX: end.x, endY: end.y,
+              progress: 0,
+              speed: 0.016 + Math.random() * 0.012,
+              size: 3 + Math.abs(wVal) * 2.5,
+              color: wVal >= 0 ? '#7f9cf5' : '#ff7f6b'
+            });
+          }
+        }
+      }
+    }
+  }
+
+  function createBackwardParticles() {
+    particles = [];
+    for (let li = layers.length - 2; li >= 0; li--) {
+      const fromNodes = nodes[li+1];
+      const toNodes = nodes[li];
+      for (let j = 0; j < fromNodes.length; j++) {
+        for (let i = 0; i < toNodes.length; i++) {
+          const start = fromNodes[j];
+          const end = toNodes[i];
+          const wVal = weights[li][i][j];
+          if (Math.random() < 0.55) {
+            particles.push({
+              x: start.x, y: start.y,
+              startX: start.x, startY: start.y,
+              endX: end.x, endY: end.y,
+              progress: 0,
+              speed: 0.013 + Math.random() * 0.012,
+              size: 2.5 + Math.abs(wVal) * 2.5,
+              color: '#ffaa33'
+            });
+          }
+        }
+      }
+    }
+  }
+
+  function animateParticles(onComplete) {
+    if (animationFrame) cancelAnimationFrame(animationFrame);
+    
+    function step() {
+      let active = false;
+      particles.forEach(p => {
+        p.progress += p.speed;
+        if (p.progress < 1) {
+          active = true;
+          p.x = p.startX + (p.endX - p.startX) * p.progress;
+          p.y = p.startY + (p.endY - p.startY) * p.progress;
+        } else {
+          p.progress = 1;
+        }
+      });
+      particles = particles.filter(p => p.progress < 1);
+      
+      // 权重变化闪烁衰减
+      weightChanges.forEach(c => {
+        c.alpha = Math.max(0, c.alpha - 0.008);
+      });
+      weightChanges = weightChanges.filter(c => c.alpha > 0.02);
+      
+      drawNetwork();
+      
+      if (active || particles.length > 0 || weightChanges.length > 0) {
+        animationFrame = requestAnimationFrame(step);
+      } else {
+        animationFrame = null;
+        weightChanges = [];
+        drawNetwork();
+        if (onComplete) onComplete();
+      }
+    }
+    
+    animationFrame = requestAnimationFrame(step);
+  }
+
+  // ---------- 单次播放 ----------
+  function playForwardAnimation(onComplete) {
+    setPhase('forward');
+    randomizeInputs();
+    forwardPass(true);
+    createForwardParticles();
+    animateParticles(() => {
+      setPhase('idle');
+      if (onComplete) onComplete();
+    });
+  }
+
+  function playBackwardAnimation(onComplete) {
+    setPhase('backward');
+    backwardPass();
+    forwardPass(true);
+    createBackwardParticles();
+    animateParticles(() => {
+      setPhase('idle');
+      if (onComplete) onComplete();
+    });
+  }
+
+  // ---------- 自动训练 ----------
+  function runAutoIteration() {
+    if (!autoTrain) return;
+    playForwardAnimation(() => {
+      if (!autoTrain) return;
+      autoTimer = setTimeout(() => {
+        if (!autoTrain) return;
+        playBackwardAnimation(() => {
+          if (!autoTrain) return;
+          autoTimer = setTimeout(() => {
+            if (!autoTrain) return;
+            runAutoIteration();
+          }, 320);
+        });
+      }, 200);
+    });
+  }
+
+  function startAutoTrain() {
+    if (autoTrain) return;
+    autoTrain = true;
+    autoBtn.textContent = '⏸ 暂停训练';
+    autoBtn.classList.add('active-btn');
+    setPhase('idle');
+    runAutoIteration();
+  }
+
+  function stopAutoTrain() {
+    autoTrain = false;
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+    if (animationFrame) { cancelAnimationFrame(animationFrame); animationFrame = null; }
+    autoBtn.textContent = '🔄 自动训练';
+    autoBtn.classList.remove('active-btn');
+    setPhase('idle');
+    drawNetwork();
+  }
+
+  // ---------- 指标更新 ----------
+  function updateMetrics() {
+    outputValEl.textContent = currentOutput.toFixed(3);
+    document.getElementById('lossVal').textContent = loss.toFixed(5);
+    document.getElementById('iterVal').textContent = iteration;
+  }
+
+  // ---------- 重置 ----------
+  function resetAll() {
+    stopAutoTrain();
+    particles = [];
+    weightChanges = [];
+    outputHistory.length = 0;
+    
+    for (let li = 0; li < layers.length - 1; li++) {
+      for (let i = 0; i < layers[li].count; i++) {
+        for (let j = 0; j < layers[li+1].count; j++) {
+          weights[li][i][j] = (Math.random() - 0.5) * 1.4;
+        }
+      }
+    }
+    
+    nodes.forEach(layerNodes => {
+      layerNodes.forEach(node => {
+        node.bias = (Math.random() - 0.5) * 0.8;
+        node.value = 0.5;
+        node.prevValue = 0.5;
+        node.error = 0;
+      });
+    });
+    
+    iteration = 0;
+    randomizeInputs();
+    forwardPass(true);
+    drawNetwork();
+    updateMetrics();
+    setPhase('idle');
+  }
+
+  // ---------- 事件 ----------
+  document.getElementById('forwardBtn').addEventListener('click', () => {
+    stopAutoTrain();
+    playForwardAnimation();
+  });
+
+  document.getElementById('backwardBtn').addEventListener('click', () => {
+    stopAutoTrain();
+    playBackwardAnimation();
+  });
+
+  autoBtn.addEventListener('click', () => {
+    if (autoTrain) stopAutoTrain();
+    else startAutoTrain();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+  document.getElementById('lrSlider').addEventListener('input', (e) => {
+    const val = parseFloat(e.target.value);
+    learningRate = val;
+    document.getElementById('lrValue').textContent = val.toFixed(2);
+  });
+
+  // ---------- 初始化 ----------
+  randomizeInputs();
+  forwardPass(true);
+  drawNetwork();
+  updateMetrics();
+  setPhase('idle');
+})();
+</script>
+</body>
+</html>
