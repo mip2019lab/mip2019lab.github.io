@@ -1,0 +1,968 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小波分解原理演示 · 高低频差异动画</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background: #1a1e2b;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            color: #e0e4f0;
+        }
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            background: #0f121c;
+            border-radius: 40px;
+            padding: 30px 30px 40px;
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(100, 150, 255, 0.15);
+        }
+        h1 {
+            font-weight: 400;
+            font-size: 1.9rem;
+            letter-spacing: 1px;
+            margin-top: 0;
+            margin-bottom: 10px;
+            text-align: center;
+            background: linear-gradient(135deg, #b0c6ff, #7f9cf5);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 10px rgba(80, 140, 255, 0.3);
+        }
+        .sub {
+            text-align: center;
+            color: #8e9bb5;
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+            border-bottom: 1px solid #2a3145;
+            padding-bottom: 15px;
+        }
+        .upload-area {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            background: #1b212f;
+            padding: 18px 24px;
+            border-radius: 60px;
+            margin-bottom: 35px;
+            border: 1px solid #2e3a52;
+            transition: all 0.2s;
+        }
+        .upload-area:hover {
+            border-color: #4a6fa5;
+            background: #1f2637;
+        }
+        .file-label {
+            background: #2a3448;
+            padding: 10px 25px;
+            border-radius: 40px;
+            font-weight: 500;
+            color: #cbd5ff;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid #3f5579;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+        .file-label:hover {
+            background: #3a4b68;
+            color: white;
+            border-color: #7f9cf5;
+            box-shadow: 0 0 12px rgba(127, 156, 245, 0.4);
+        }
+        .file-label input {
+            display: none;
+        }
+        .preview-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #11161f;
+            padding: 5px 16px 5px 12px;
+            border-radius: 40px;
+            border: 1px solid #334155;
+        }
+        .preview-box span {
+            font-size: 0.85rem;
+            color: #9aaec9;
+        }
+        .preview-box img {
+            width: 42px;
+            height: 42px;
+            object-fit: cover;
+            border-radius: 30px;
+            border: 2px solid #4e6b9c;
+            background: #0b0e14;
+        }
+        .btn {
+            background: #2d3b56;
+            border: none;
+            padding: 10px 28px;
+            border-radius: 40px;
+            color: #eef3ff;
+            font-weight: 500;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid #455a7a;
+            letter-spacing: 0.3px;
+        }
+        .btn:hover {
+            background: #3e5273;
+            border-color: #7f9cf5;
+            box-shadow: 0 0 15px rgba(100, 150, 255, 0.5);
+            transform: scale(1.02);
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .canvas-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 25px;
+        }
+        .canvas-card {
+            background: #0b0f17;
+            border-radius: 24px;
+            padding: 15px 10px 12px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.6), inset 0 0 0 1px #232b3f;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: all 0.3s;
+        }
+        .canvas-card:hover {
+            box-shadow: 0 0 0 2px #4e6b9c, 0 15px 25px #00000080;
+        }
+        .canvas-card canvas {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 1 / 1;
+            border-radius: 14px;
+            background: #0a0d12;
+            box-shadow: 0 0 0 1px #2e3b4e, 0 8px 12px black;
+            display: block;
+        }
+        .canvas-label {
+            margin-top: 12px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #b4c6e0;
+            letter-spacing: 0.4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .canvas-label .badge {
+            font-size: 0.7rem;
+            background: #253349;
+            padding: 3px 8px;
+            border-radius: 30px;
+            color: #9bb3d6;
+        }
+        .diff-section {
+            background: #131a26;
+            border-radius: 28px;
+            padding: 20px 25px;
+            margin-top: 15px;
+            border: 1px solid #2a3750;
+            box-shadow: inset 0 0 20px #00000050;
+        }
+        .diff-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .diff-header h3 {
+            margin: 0;
+            font-weight: 400;
+            color: #b8caf0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+        }
+        .diff-badge {
+            background: #1e2b3f;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            color: #8da4c9;
+            border: 1px solid #3a4c6b;
+        }
+        .diff-canvas-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+        .diff-item {
+            text-align: center;
+            flex: 1;
+            min-width: 180px;
+        }
+        .diff-item canvas {
+            width: 100%;
+            max-width: 240px;
+            aspect-ratio: 1/1;
+            border-radius: 16px;
+            background: #0a0e14;
+            box-shadow: 0 0 0 1px #2e3f58, 0 12px 18px #00000070;
+            margin-bottom: 12px;
+        }
+        .diff-caption {
+            color: #99aec9;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .diff-caption .emoji {
+            font-size: 1.1rem;
+        }
+        .separator {
+            width: 1px;
+            height: 120px;
+            background: linear-gradient(to bottom, transparent, #334a6b, transparent);
+        }
+        .note {
+            margin-top: 22px;
+            font-size: 0.85rem;
+            color: #7c8aa5;
+            text-align: center;
+            border-top: 1px solid #1f2a3c;
+            padding-top: 18px;
+            font-style: italic;
+            letter-spacing: 0.2px;
+        }
+        .note strong {
+            color: #a0b7e0;
+            font-weight: 500;
+        }
+        @media (max-width: 850px) {
+            .canvas-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .container {
+                padding: 20px;
+            }
+        }
+        @media (max-width: 500px) {
+            .canvas-grid {
+                grid-template-columns: 1fr;
+            }
+            .upload-area {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🌊 小波分解 · 高低频差异</h1>
+    <div class="sub">单层二维离散小波变换 · 动画演示 (Haar) 
+        <br> <font style="color: yellow;">DWT适合边缘锐利、几何规整、高频细节集中的图像（如校徽、线框图、指纹）。人脸轮廓柔和、签名线条细弱，能量分散在低频，细节子带难辨轮廓。小波基与分解层级也会影响效果。</font>
+    </div>
+
+    <!-- 上传图像浏览框 + 按钮 -->
+    <div class="upload-area">
+        <label class="file-label">
+            <span>📤 上传图像</span>
+            <input type="file" id="imageInput" accept="image/*">
+        </label>
+        <div class="preview-box">
+            <span>当前</span>
+            <img id="previewImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='42' viewBox='0 0 42 42'%3E%3Crect width='42' height='42' fill='%231e2636'/%3E%3Ccircle cx='21' cy='21' r='10' fill='%234a6fa5'/%3E%3C/svg%3E" alt="预览">
+        </div>
+        <button class="btn" id="resetBtn">⟲ 重置示例</button>
+        <button class="btn" id="animateBtn">▶ 播放分解动画</button>
+    </div>
+
+    <!-- 四个子带画布 -->
+    <div class="canvas-grid">
+        <div class="canvas-card">
+            <canvas id="canvasLL" width="200" height="200"></canvas>
+            <div class="canvas-label">📉 低频 LL <span class="badge">近似</span></div>
+        </div>
+        <div class="canvas-card">
+            <canvas id="canvasLH" width="200" height="200"></canvas>
+            <div class="canvas-label">📈 高频 LH <span class="badge">水平</span></div>
+        </div>
+        <div class="canvas-card">
+            <canvas id="canvasHL" width="200" height="200"></canvas>
+            <div class="canvas-label">📊 高频 HL <span class="badge">垂直</span></div>
+        </div>
+        <div class="canvas-card">
+            <canvas id="canvasHH" width="200" height="200"></canvas>
+            <div class="canvas-label">🔺 高频 HH <span class="badge">对角线</span></div>
+        </div>
+    </div>
+
+    <!-- 差别分析区域 (差异图 + 文字) -->
+    <div class="diff-section">
+        <div class="diff-header">
+            <h3>🔍 差别分析 · 高频 vs 低频</h3>
+            <div class="diff-badge">小波系数绝对值对比</div>
+        </div>
+        <div class="diff-canvas-wrapper">
+            <div class="diff-item">
+                <canvas id="diffLowCanvas" width="200" height="200"></canvas>
+                <div class="diff-caption"><span class="emoji">🌿</span> 低频 (LL) 绝对值</div>
+            </div>
+            <div class="separator"></div>
+            <div class="diff-item">
+                <canvas id="diffHighCanvas" width="200" height="200"></canvas>
+                <div class="diff-caption"><span class="emoji">⚡</span> 高频 (LH+HL+HH) 绝对值</div>
+            </div>
+        </div>
+        <div class="note">
+            <strong>🎯 差别分析：</strong> 低频部分保留图像主体轮廓/亮度，系数绝对值大且集中；高频部分对应边缘/纹理，系数绝对值小且分散。
+            图中亮色表示系数绝对值大，暗色表示小。
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // ---------- 全局变量 ----------
+        const canvases = {
+            LL: document.getElementById('canvasLL'),
+            LH: document.getElementById('canvasLH'),
+            HL: document.getElementById('canvasHL'),
+            HH: document.getElementById('canvasHH'),
+            diffLow: document.getElementById('diffLowCanvas'),
+            diffHigh: document.getElementById('diffHighCanvas')
+        };
+        const previewImg = document.getElementById('previewImg');
+        const imageInput = document.getElementById('imageInput');
+        const resetBtn = document.getElementById('resetBtn');
+        const animateBtn = document.getElementById('animateBtn');
+
+        // 内部工作画布 (用于处理图像数据)
+        const workCanvas = document.createElement('canvas');
+        const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+
+        // 当前图像数据 (灰度浮点数组，大小 N x N)
+        let currentImageData = null;     // ImageData 对象
+        let imageWidth = 256, imageHeight = 256;
+        // 最近一次的小波系数 (浮点数)
+        let lastCoeffs = {
+            LL: null, LH: null, HL: null, HH: null
+        };
+
+        // 动画控制
+        let animationFrame = null;
+        let animationProgress = 0;       // 0 -> 1
+        let animationActive = false;
+        let targetLL, targetLH, targetHL, targetHH; // 目标系数 (用于动画插值)
+
+        // 默认示例：生成一个简单的渐变 + 几何图形 (具有明显高低频特征)
+        function generateDefaultImageData(width = 256, height = 256) {
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            
+            // 背景：径向渐变 (低频)
+            const gradient = ctx.createRadialGradient(width*0.4, height*0.4, 20, width*0.5, height*0.5, width*0.8);
+            gradient.addColorStop(0, '#f0e68c');
+            gradient.addColorStop(0.5, '#b8860b');
+            gradient.addColorStop(1, '#2f1b0c');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, width, height);
+            
+            // 添加一些高频细节: 网格、小方块、圆形边缘
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.8;
+            for (let i = 0; i < width; i += 20) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, height);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.stroke();
+            }
+            for (let i = 0; i < height; i += 20) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(width, i);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+                ctx.stroke();
+            }
+            
+            // 绘制几个锐利边缘的圆和小矩形 (高频)
+            ctx.fillStyle = '#ffaa33';
+            ctx.beginPath();
+            ctx.arc(width*0.7, height*0.3, 28, 0, Math.PI*2);
+            ctx.fill();
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.fillStyle = '#33aaff';
+            ctx.fillRect(width*0.15, height*0.6, 50, 50);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(width*0.15, height*0.6, 50, 50);
+
+            ctx.fillStyle = '#ff5577';
+            ctx.beginPath();
+            ctx.arc(width*0.3, height*0.8, 20, 0, Math.PI*2);
+            ctx.fill();
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // 加一些随机的噪点/短线 (增强高频)
+            ctx.fillStyle = '#ffffff';
+            for (let k = 0; k < 150; k++) {
+                const x = Math.random() * width;
+                const y = Math.random() * height;
+                ctx.fillRect(x, y, 2, 2);
+            }
+
+            // 转成灰度 ImageData (我们只使用亮度，简化小波分解)
+            const imageData = ctx.getImageData(0, 0, width, height);
+            const data = imageData.data;
+            // 转为灰度并存入灰度值到红色通道 (方便后续)
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i], g = data[i+1], b = data[i+2];
+                const gray = Math.round(0.299*r + 0.587*g + 0.114*b);
+                data[i] = data[i+1] = data[i+2] = gray;
+                data[i+3] = 255;
+            }
+            return imageData;
+        }
+
+        // ---------- 二维 Haar 小波分解 (单层) ----------
+        // 输入: ImageData (灰度化已在之前做好, 但为了通用, 直接取 R 通道)
+        // 输出: 四个子带 (2D浮点数组), 每个尺寸为 (width/2) x (height/2)
+        function haar2D(imageData) {
+            const w = imageData.width, h = imageData.height;
+            const data = imageData.data;
+            // 为了简化, 取红色通道作为灰度值 (0-255) 归一化到 0-1
+            const gray = new Float32Array(w * h);
+            for (let i = 0; i < w * h; i++) {
+                gray[i] = data[i * 4] / 255.0;
+            }
+
+            const halfW = w >> 1;
+            const halfH = h >> 1;
+            const LL = new Float32Array(halfW * halfH);
+            const LH = new Float32Array(halfW * halfH);
+            const HL = new Float32Array(halfW * halfH);
+            const HH = new Float32Array(halfW * halfH);
+
+            // 行变换 (水平方向): 对每一行做 (a+b)/2 和 (a-b)/2
+            // 存中间结果 rowLL, rowHH 尺寸 (halfW x h)
+            const rowLow = new Float32Array(halfW * h);
+            const rowHigh = new Float32Array(halfW * h);
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < halfW; x++) {
+                    const idx1 = y * w + 2 * x;
+                    const idx2 = idx1 + 1;
+                    const a = gray[idx1];
+                    const b = gray[idx2];
+                    rowLow[y * halfW + x] = (a + b) * 0.5;
+                    rowHigh[y * halfW + x] = (a - b) * 0.5;
+                }
+            }
+
+            // 列变换 (垂直方向): 对 rowLow 和 rowHigh 做列变换
+            for (let x = 0; x < halfW; x++) {
+                for (let y = 0; y < halfH; y++) {
+                    const idx1 = (2 * y) * halfW + x;
+                    const idx2 = (2 * y + 1) * halfW + x;
+                    
+                    // LL: rowLow 列低通
+                    const ll_a = rowLow[idx1];
+                    const ll_b = rowLow[idx2];
+                    LL[y * halfW + x] = (ll_a + ll_b) * 0.5;
+                    
+                    // HL: rowLow 列高通 (垂直高频)
+                    HL[y * halfW + x] = (ll_a - ll_b) * 0.5;
+                    
+                    // LH: rowHigh 列低通 (水平高频)
+                    const lh_a = rowHigh[idx1];
+                    const lh_b = rowHigh[idx2];
+                    LH[y * halfW + x] = (lh_a + lh_b) * 0.5;
+                    
+                    // HH: rowHigh 列高通 (对角线高频)
+                    HH[y * halfW + x] = (lh_a - lh_b) * 0.5;
+                }
+            }
+
+            return { LL, LH, HL, HH, halfW, halfH };
+        }
+
+        // 将浮点系数数组映射到画布上显示 (带增益和截断)
+        function renderCoeffToCanvas(coeff, width, height, canvas, gain = 1.0, zeroCenter = false) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            // 创建 ImageData
+            const imgData = ctx.createImageData(w, h);
+            const data = imgData.data;
+            
+            if (!coeff || coeff.length === 0) {
+                // 填充黑色
+                for (let i = 0; i < data.length; i += 4) {
+                    data[i] = data[i+1] = data[i+2] = 0;
+                    data[i+3] = 255;
+                }
+                ctx.putImageData(imgData, 0, 0);
+                return;
+            }
+
+            // 找到最大绝对值以便归一化
+            let maxAbs = 0;
+            for (let i = 0; i < coeff.length; i++) {
+                const v = Math.abs(coeff[i]);
+                if (v > maxAbs) maxAbs = v;
+            }
+            if (maxAbs < 1e-6) maxAbs = 1.0;
+
+            // 把 coeff 数据映射到画布 (原始尺寸可能为 halfW x halfH, 需要缩放到 canvas 大小)
+            const srcW = Math.sqrt(coeff.length); // 因为是正方形 (假设)
+            const srcH = srcW;
+            // 以防万一
+            const srcSize = Math.round(Math.sqrt(coeff.length));
+            
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    // 双线性映射到源坐标
+                    const srcX = (x / w) * srcSize;
+                    const srcY = (y / h) * srcSize;
+                    const x0 = Math.floor(srcX);
+                    const y0 = Math.floor(srcY);
+                    const x1 = Math.min(x0 + 1, srcSize - 1);
+                    const y1 = Math.min(y0 + 1, srcSize - 1);
+                    const fx = srcX - x0;
+                    const fy = srcY - y0;
+                    
+                    const c00 = coeff[y0 * srcSize + x0] || 0;
+                    const c10 = coeff[y0 * srcSize + x1] || 0;
+                    const c01 = coeff[y1 * srcSize + x0] || 0;
+                    const c11 = coeff[y1 * srcSize + x1] || 0;
+                    
+                    const v00 = c00, v10 = c10, v01 = c01, v11 = c11;
+                    const v0 = v00 * (1 - fx) + v10 * fx;
+                    const v1 = v01 * (1 - fx) + v11 * fx;
+                    const val = v0 * (1 - fy) + v1 * fy;
+                    
+                    let intensity;
+                    if (zeroCenter) {
+                        // 用于显示高频: 将值映射到 [0,1] 以零为中心
+                        intensity = 0.5 + (val / maxAbs) * 0.5;
+                    } else {
+                        // 低频: 直接归一化 0~1
+                        intensity = (val / maxAbs) * 0.8 + 0.1; // 增加对比度
+                    }
+                    intensity = Math.min(1.0, Math.max(0.0, intensity));
+                    
+                    const idx = (y * w + x) * 4;
+                    const gray = Math.floor(intensity * 255);
+                    data[idx] = data[idx+1] = data[idx+2] = gray;
+                    data[idx+3] = 255;
+                }
+            }
+            ctx.putImageData(imgData, 0, 0);
+        }
+
+        // 将低频系数显示为比较明亮的灰度 (增强低频可视化)
+        function renderLowFreq(coeff, canvas) {
+            renderCoeffToCanvas(coeff, canvas.width, canvas.height, canvas, 1.0, false);
+        }
+
+        // 将高频系数显示为以中间灰为零点的模式
+        function renderHighFreq(coeff, canvas) {
+            // 先找到最大值用于归一化，但为了看到正负，我们采用零中心显示
+            if (!coeff || coeff.length === 0) {
+                renderCoeffToCanvas(null, canvas.width, canvas.height, canvas);
+                return;
+            }
+            const maxAbs = Math.max(...coeff.map(Math.abs), 0.001);
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            const imgData = ctx.createImageData(w, h);
+            const data = imgData.data;
+            const srcSize = Math.round(Math.sqrt(coeff.length));
+            
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    const srcX = (x / w) * srcSize;
+                    const srcY = (y / h) * srcSize;
+                    const x0 = Math.floor(srcX);
+                    const y0 = Math.floor(srcY);
+                    const x1 = Math.min(x0 + 1, srcSize - 1);
+                    const y1 = Math.min(y0 + 1, srcSize - 1);
+                    const fx = srcX - x0;
+                    const fy = srcY - y0;
+                    
+                    const c00 = coeff[y0 * srcSize + x0] || 0;
+                    const c10 = coeff[y0 * srcSize + x1] || 0;
+                    const c01 = coeff[y1 * srcSize + x0] || 0;
+                    const c11 = coeff[y1 * srcSize + x1] || 0;
+                    
+                    const v0 = c00 * (1 - fx) + c10 * fx;
+                    const v1 = c01 * (1 - fx) + c11 * fx;
+                    const val = v0 * (1 - fy) + v1 * fy;
+                    
+                    // 零中心映射: 值域[-maxAbs, maxAbs] -> [0, 1]
+                    let intensity = 0.5 + (val / maxAbs) * 0.45;
+                    intensity = Math.min(1.0, Math.max(0.0, intensity));
+                    
+                    const idx = (y * w + x) * 4;
+                    const gray = Math.floor(intensity * 255);
+                    data[idx] = data[idx+1] = data[idx+2] = gray;
+                    data[idx+3] = 255;
+                }
+            }
+            ctx.putImageData(imgData, 0, 0);
+        }
+
+        // 显示差异分析画布: 低频绝对值 (左) 和 高频绝对值 (右)
+        function updateDiffCanvases() {
+            if (!lastCoeffs.LL) return;
+            
+            // 低频绝对值: 直接显示原始 LL 系数的绝对值，归一化到 0~1
+            const ll = lastCoeffs.LL;
+            const maxLL = Math.max(...ll.map(v => Math.abs(v)), 0.001);
+            
+            const canvasLow = canvases.diffLow;
+            const ctxLow = canvasLow.getContext('2d');
+            const w = canvasLow.width, h = canvasLow.height;
+            const imgLow = ctxLow.createImageData(w, h);
+            const dataLow = imgLow.data;
+            const srcSize = Math.round(Math.sqrt(ll.length));
+            
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    const srcX = (x / w) * srcSize;
+                    const srcY = (y / h) * srcSize;
+                    const x0 = Math.floor(srcX), y0 = Math.floor(srcY);
+                    const x1 = Math.min(x0 + 1, srcSize - 1), y1 = Math.min(y0 + 1, srcSize - 1);
+                    const fx = srcX - x0, fy = srcY - y0;
+                    
+                    const c00 = ll[y0 * srcSize + x0] || 0;
+                    const c10 = ll[y0 * srcSize + x1] || 0;
+                    const c01 = ll[y1 * srcSize + x0] || 0;
+                    const c11 = ll[y1 * srcSize + x1] || 0;
+                    const v0 = c00 * (1 - fx) + c10 * fx;
+                    const v1 = c01 * (1 - fx) + c11 * fx;
+                    const val = Math.abs(v0 * (1 - fy) + v1 * fy);
+                    
+                    const intensity = Math.min(1.0, val / maxLL);
+                    const gray = Math.floor(intensity * 255);
+                    const idx = (y * w + x) * 4;
+                    dataLow[idx] = dataLow[idx+1] = dataLow[idx+2] = gray;
+                    dataLow[idx+3] = 255;
+                }
+            }
+            ctxLow.putImageData(imgLow, 0, 0);
+            
+            // 高频绝对值 (合并 LH, HL, HH 的绝对值之和) 
+            const lh = lastCoeffs.LH, hl = lastCoeffs.HL, hh = lastCoeffs.HH;
+            const len = lh.length;
+            const highSum = new Float32Array(len);
+            let maxHigh = 0;
+            for (let i = 0; i < len; i++) {
+                const sum = Math.abs(lh[i]) + Math.abs(hl[i]) + Math.abs(hh[i]);
+                highSum[i] = sum;
+                if (sum > maxHigh) maxHigh = sum;
+            }
+            if (maxHigh < 1e-6) maxHigh = 1.0;
+            
+            const canvasHigh = canvases.diffHigh;
+            const ctxHigh = canvasHigh.getContext('2d');
+            const imgHigh = ctxHigh.createImageData(w, h);
+            const dataHigh = imgHigh.data;
+            
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    const srcX = (x / w) * srcSize;
+                    const srcY = (y / h) * srcSize;
+                    const x0 = Math.floor(srcX), y0 = Math.floor(srcY);
+                    const x1 = Math.min(x0 + 1, srcSize - 1), y1 = Math.min(y0 + 1, srcSize - 1);
+                    const fx = srcX - x0, fy = srcY - y0;
+                    
+                    const c00 = highSum[y0 * srcSize + x0] || 0;
+                    const c10 = highSum[y0 * srcSize + x1] || 0;
+                    const c01 = highSum[y1 * srcSize + x0] || 0;
+                    const c11 = highSum[y1 * srcSize + x1] || 0;
+                    const v0 = c00 * (1 - fx) + c10 * fx;
+                    const v1 = c01 * (1 - fx) + c11 * fx;
+                    const val = v0 * (1 - fy) + v1 * fy;
+                    
+                    const intensity = Math.min(1.0, val / maxHigh);
+                    const gray = Math.floor(intensity * 255);
+                    const idx = (y * w + x) * 4;
+                    dataHigh[idx] = dataHigh[idx+1] = dataHigh[idx+2] = gray;
+                    dataHigh[idx+3] = 255;
+                }
+            }
+            ctxHigh.putImageData(imgHigh, 0, 0);
+        }
+
+        // 根据当前的小波系数更新四个画布 (无动画)
+        function renderAllFromCoeffs(coeffs) {
+            if (!coeffs) return;
+            renderLowFreq(coeffs.LL, canvases.LL);
+            renderHighFreq(coeffs.LH, canvases.LH);
+            renderHighFreq(coeffs.HL, canvases.HL);
+            renderHighFreq(coeffs.HH, canvases.HH);
+            updateDiffCanvases();
+        }
+
+        // 执行小波分解并更新显示 (同时保存 lastCoeffs)
+        function decomposeAndRender(imageData) {
+            if (!imageData) return;
+            // 调整画布尺寸以匹配图像宽高 (保持比例, 但为了演示简单，固定为 256x256 或者缩放到正方形)
+            // 实际我们使用正方形缩放，使小波分解更方便 (或者取最小边缩放)
+            // 为了通用，将图像绘制到 256x256 的 workCanvas 上 (居中裁剪或拉伸，这里使用拉伸)
+            const targetSize = 256;
+            workCanvas.width = targetSize;
+            workCanvas.height = targetSize;
+            workCtx.clearRect(0, 0, targetSize, targetSize);
+            
+            // 将原始图像绘制到 workCanvas (拉伸到正方形)
+            // 由于我们传入的 imageData 来自用户图片, 可能尺寸各异, 我们直接使用其原始尺寸做分解? 
+            // 但分解要求宽高为偶数, 且为了显示统一, 我们直接用原图尺寸做分解, 然后渲染时缩放.
+            // 但是用户图片可能很大, 我们限制到最大 512 避免性能问题。
+            const maxDim = 512;
+            let w = imageData.width;
+            let h = imageData.height;
+            if (w > maxDim || h > maxDim) {
+                const scale = maxDim / Math.max(w, h);
+                w = Math.round(w * scale);
+                h = Math.round(h * scale);
+            }
+            // 确保宽高为偶数
+            if (w % 2 !== 0) w--;
+            if (h % 2 !== 0) h--;
+            
+            // 用临时画布调整尺寸
+            const tmpCanvas = document.createElement('canvas');
+            tmpCanvas.width = w;
+            tmpCanvas.height = h;
+            const tmpCtx = tmpCanvas.getContext('2d');
+            // 从 imageData 绘制 (需要先创建一个 ImageData 源)
+            // 直接利用源 imageData 绘制到临时画布
+            const srcCanvas = document.createElement('canvas');
+            srcCanvas.width = imageData.width;
+            srcCanvas.height = imageData.height;
+            srcCanvas.getContext('2d').putImageData(imageData, 0, 0);
+            
+            tmpCtx.drawImage(srcCanvas, 0, 0, imageData.width, imageData.height, 0, 0, w, h);
+            const resizedImageData = tmpCtx.getImageData(0, 0, w, h);
+            
+            // 转为灰度 (小波分解内部处理)
+            const coeffs = haar2D(resizedImageData);
+            lastCoeffs = { LL: coeffs.LL, LH: coeffs.LH, HL: coeffs.HL, HH: coeffs.HH };
+            
+            // 立即渲染
+            renderAllFromCoeffs(lastCoeffs);
+        }
+
+        // ---------- 动画: 从零逐步显示系数 ----------
+        function startAnimation() {
+            if (!lastCoeffs.LL) {
+                // 没有系数, 先分解默认图像或当前图像
+                if (!currentImageData) {
+                    currentImageData = generateDefaultImageData(256, 256);
+                }
+                decomposeAndRender(currentImageData);
+            }
+            if (animationActive) return;
+            animationActive = true;
+            animationProgress = 0;
+            
+            // 保存目标系数
+            targetLL = lastCoeffs.LL.slice();
+            targetLH = lastCoeffs.LH.slice();
+            targetHL = lastCoeffs.HL.slice();
+            targetHH = lastCoeffs.HH.slice();
+            
+            function step() {
+                animationProgress += 0.025;
+                if (animationProgress >= 1.0) {
+                    animationProgress = 1.0;
+                    animationActive = false;
+                }
+                // 插值系数
+                const factor = animationProgress;
+                const curLL = targetLL.map(v => v * factor);
+                const curLH = targetLH.map(v => v * factor);
+                const curHL = targetHL.map(v => v * factor);
+                const curHH = targetHH.map(v => v * factor);
+                
+                // 渲染
+                renderLowFreq(curLL, canvases.LL);
+                renderHighFreq(curLH, canvases.LH);
+                renderHighFreq(curHL, canvases.HL);
+                renderHighFreq(curHH, canvases.HH);
+                // 更新差异图 (使用当前插值系数)
+                const tempCoeffs = { LL: curLL, LH: curLH, HL: curHL, HH: curHH };
+                const oldCoeffs = lastCoeffs;
+                lastCoeffs = tempCoeffs; // 临时用于差异计算
+                updateDiffCanvases();
+                lastCoeffs = oldCoeffs;  // 恢复
+                
+                if (animationActive) {
+                    animationFrame = requestAnimationFrame(step);
+                } else {
+                    // 动画结束, 确保最终渲染完整系数
+                    renderAllFromCoeffs(lastCoeffs);
+                }
+            }
+            
+            // 重置画布为黑色 (零系数)
+            const zeroLL = new Float32Array(targetLL.length);
+            const zeroLH = new Float32Array(targetLH.length);
+            const zeroHL = new Float32Array(targetHL.length);
+            const zeroHH = new Float32Array(targetHH.length);
+            renderLowFreq(zeroLL, canvases.LL);
+            renderHighFreq(zeroLH, canvases.LH);
+            renderHighFreq(zeroHL, canvases.HL);
+            renderHighFreq(zeroHH, canvases.HH);
+            
+            const zeroCoeffs = { LL: zeroLL, LH: zeroLH, HL: zeroHL, HH: zeroHH };
+            const prevCoeffs = lastCoeffs;
+            lastCoeffs = zeroCoeffs;
+            updateDiffCanvases();
+            lastCoeffs = prevCoeffs;
+            
+            animationFrame = requestAnimationFrame(step);
+        }
+
+        // ---------- 重置为默认示例 ----------
+        function resetToDefault() {
+            if (animationFrame) {
+                cancelAnimationFrame(animationFrame);
+                animationFrame = null;
+            }
+            animationActive = false;
+            
+            currentImageData = generateDefaultImageData(256, 256);
+            // 更新预览图
+            const tmpCanvas = document.createElement('canvas');
+            tmpCanvas.width = currentImageData.width;
+            tmpCanvas.height = currentImageData.height;
+            tmpCanvas.getContext('2d').putImageData(currentImageData, 0, 0);
+            previewImg.src = tmpCanvas.toDataURL();
+            
+            decomposeAndRender(currentImageData);
+        }
+
+        // 从上传的文件加载图像
+        function loadImageFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        // 将图像绘制到画布，获取 ImageData
+                        const canvas = document.createElement('canvas');
+                        // 限制最大尺寸 512
+                        let w = img.width, h = img.height;
+                        const maxSide = 512;
+                        if (w > maxSide || h > maxSide) {
+                            const ratio = maxSide / Math.max(w, h);
+                            w = Math.round(w * ratio);
+                            h = Math.round(h * ratio);
+                        }
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const imageData = ctx.getImageData(0, 0, w, h);
+                        resolve(imageData);
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // 事件绑定
+        imageInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                const imgData = await loadImageFile(file);
+                // 更新预览
+                const tmpCanvas = document.createElement('canvas');
+                tmpCanvas.width = imgData.width;
+                tmpCanvas.height = imgData.height;
+                tmpCanvas.getContext('2d').putImageData(imgData, 0, 0);
+                previewImg.src = tmpCanvas.toDataURL();
+                
+                currentImageData = imgData;
+                // 停止当前动画
+                if (animationFrame) {
+                    cancelAnimationFrame(animationFrame);
+                    animationFrame = null;
+                }
+                animationActive = false;
+                
+                decomposeAndRender(currentImageData);
+            } catch (err) {
+                console.error('图片加载失败', err);
+                alert('无法加载图片，请尝试其他图片。');
+            }
+            // 清空 input 以便再次上传同一文件
+            imageInput.value = '';
+        });
+
+        resetBtn.addEventListener('click', () => {
+            resetToDefault();
+        });
+
+        animateBtn.addEventListener('click', () => {
+            if (animationActive) return;
+            startAnimation();
+        });
+
+        // 初始化: 显示默认图像
+        (function init() {
+            currentImageData = generateDefaultImageData(256, 256);
+            const tmpCanvas = document.createElement('canvas');
+            tmpCanvas.width = currentImageData.width;
+            tmpCanvas.height = currentImageData.height;
+            tmpCanvas.getContext('2d').putImageData(currentImageData, 0, 0);
+            previewImg.src = tmpCanvas.toDataURL();
+            
+            decomposeAndRender(currentImageData);
+        })();
+
+    })();
+</script>
+</body>
+</html>
