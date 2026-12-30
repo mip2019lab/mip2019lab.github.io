@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>遗传算法 · 破解 "hello, world!"</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+        body {
+            background: linear-gradient(145deg, #0b1a2b 0%, #1a2f3f 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 1.5rem;
+        }
+        .card {
+            background: rgba(18, 30, 41, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 40px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(120, 200, 255, 0.15) inset;
+            padding: 2rem 2rem 2rem 2rem;
+            max-width: 1200px;
+            width: 100%;
+            border: 1px solid rgba(100, 180, 255, 0.2);
+        }
+        h1 {
+            font-weight: 500;
+            font-size: 2.2rem;
+            letter-spacing: -0.5px;
+            margin: 0 0 1.2rem 0;
+            color: #b7e4ff;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-shadow: 0 2px 8px rgba(0, 150, 255, 0.4);
+            border-bottom: 1px solid rgba(80, 160, 240, 0.3);
+            padding-bottom: 1rem;
+        }
+        h1 span {
+            font-size: 1.8rem;
+            background: #0d2a3a;
+            padding: 0.2rem 0.8rem;
+            border-radius: 60px;
+            color: #8ecaff;
+            font-weight: 400;
+        }
+        .main-panel {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            gap: 2rem;
+        }
+        .left {
+            flex: 2;
+            min-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.8rem;
+        }
+        .right {
+            flex: 1.2;
+            min-width: 280px;
+            background: rgba(8, 22, 32, 0.7);
+            border-radius: 2rem;
+            padding: 1.6rem 1.6rem 1.8rem 1.6rem;
+            border: 1px solid rgba(70, 150, 220, 0.3);
+            box-shadow: 0 12px 18px -8px #00000040;
+        }
+        .target-box {
+            background: #0e1e29;
+            border-radius: 2rem;
+            padding: 1.6rem 2rem;
+            border: 1px solid #2f6180;
+            box-shadow: 0 0 25px #002233 inset;
+        }
+        .target-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #7bb3d9;
+            margin-bottom: 0.3rem;
+        }
+        .target-string {
+            font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+            font-size: 2.8rem;
+            font-weight: 600;
+            color: #e1f3ff;
+            text-shadow: 0 0 14px #2aa0ff, 0 0 4px #fff;
+            word-break: break-word;
+        }
+        .status-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            justify-content: space-between;
+            background: rgba(0, 20, 30, 0.6);
+            border-radius: 1.8rem;
+            padding: 1.2rem 1.8rem;
+            border: 1px solid #2f5c7a;
+        }
+        .stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #90b8d4;
+            letter-spacing: 1px;
+        }
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.8rem;
+            font-weight: 500;
+            color: #c2e4ff;
+            line-height: 1.2;
+        }
+        .best-individual {
+            background: #0b202b;
+            border-radius: 2rem;
+            padding: 1.2rem 1.8rem;
+            border: 1px solid #2779a7;
+        }
+        .best-header {
+            display: flex;
+            justify-content: space-between;
+            color: #9ac7e8;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+        .best-string {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2rem;
+            letter-spacing: 2px;
+            color: #cfecff;
+            text-shadow: 0 0 8px #0088ff;
+            background: #0a1e29;
+            padding: 0.6rem 1rem;
+            border-radius: 1rem;
+            border: 1px solid #1c5070;
+            word-break: break-all;
+        }
+        .controls {
+            margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: #b1d6f0;
+            font-weight: 500;
+        }
+        .slider-header span:first-child {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        .slider-header span:last-child {
+            font-family: 'JetBrains Mono', monospace;
+            background: #112d3c;
+            padding: 0.1rem 0.7rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: #aad4ff;
+        }
+        input[type=range] {
+            width: 100%;
+            height: 6px;
+            background: #1c3a4d;
+            border-radius: 10px;
+            -webkit-appearance: none;
+            appearance: none;
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #4ea6ff;
+            box-shadow: 0 0 10px #1e90ff, 0 0 0 2px #0a1e2b;
+            cursor: pointer;
+            transition: 0.1s;
+            border: 1px solid white;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            background: #6bb8ff;
+            transform: scale(1.15);
+        }
+        .button-group {
+            display: flex;
+            gap: 0.8rem;
+            margin-top: 0.6rem;
+            flex-wrap: wrap;
+        }
+        button {
+            background: #1c4058;
+            border: none;
+            border-radius: 60px;
+            padding: 0.8rem 1.6rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #e2f0ff;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 10px #00000040, 0 0 0 1px #3f779b inset;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            flex: 1 0 auto;
+            letter-spacing: 0.3px;
+        }
+        button:hover {
+            background: #255d7e;
+            box-shadow: 0 6px 14px #00000060, 0 0 0 1px #6aa9d4 inset;
+            transform: translateY(-1px);
+        }
+        button:active {
+            background: #0f3145;
+            transform: translateY(2px);
+            box-shadow: 0 2px 6px #00000080;
+        }
+        button.primary {
+            background: #0f6b9e;
+            box-shadow: 0 4px 12px #0a6b9e80, 0 0 0 1px #7fc7ff inset;
+        }
+        button.primary:hover {
+            background: #1a82bb;
+        }
+        .population-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: #98c1dd;
+            margin-top: 0.2rem;
+        }
+        .footer-small {
+            margin-top: 1.2rem;
+            font-size: 0.7rem;
+            color: #5982a0;
+            text-align: right;
+            border-top: 1px dashed #254a60;
+            padding-top: 0.8rem;
+        }
+        .highlight {
+            color: #9fe0ff;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>
+        🧬 遗传算法 · 进化破解
+        <span>"hello, world!"</span>
+    </h1>
+    <div class="main-panel">
+        <!-- 左侧: 展示区 + 最优个体 -->
+        <div class="left">
+            <div class="target-box">
+                <div class="target-label">目标字符串</div>
+                <div class="target-string">hello, world!</div>
+            </div>
+
+            <div class="status-area">
+                <div class="stat">
+                    <div class="stat-label">世代</div>
+                    <div class="stat-value" id="generationDisplay">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">最优适应度</div>
+                    <div class="stat-value" id="fitnessDisplay">0.00</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">种群数量</div>
+                    <div class="stat-value" id="popSizeDisplay">60</div>
+                </div>
+            </div>
+
+            <div class="best-individual">
+                <div class="best-header">
+                    <span>🏆 当前最优个体</span>
+                    <span id="matchCountDisplay">匹配 0/13</span>
+                </div>
+                <div class="best-string" id="bestIndividualDisplay">*********************************</div>
+            </div>
+        </div>
+
+        <!-- 右侧: 参数设置 & 控件 -->
+        <div class="right">
+            <div style="font-size: 1.2rem; font-weight: 500; color: #b3dcff; margin-bottom: 1.4rem; display: flex; gap: 0.5rem;">
+                ⚙️ 参数设置
+            </div>
+            <div class="controls">
+                <!-- 种群大小 -->
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <span>🧬 种群数量</span>
+                        <span id="popSizeValue">60</span>
+                    </div>
+                    <input type="range" id="popSizeSlider" min="10" max="2000" value="60" step="2">
+                </div>
+                <!-- 变异率 -->
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <span>⚡ 变异概率</span>
+                        <span id="mutationRateValue">0.02</span>
+                    </div>
+                    <input type="range" id="mutationSlider" min="0.001" max="0.2" value="0.02" step="0.001">
+                </div>
+                <!-- 精英保留 -->
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <span>👑 精英个体数</span>
+                        <span id="eliteCountValue">2</span>
+                    </div>
+                    <input type="range" id="eliteSlider" min="0" max="10" value="2" step="1">
+                </div>
+                <!-- 交叉率 (默认0.85 但为了简洁实际上使用固定0.85) 这里添加一个但固定值, 仍可调 -->
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <span>🔀 交叉概率</span>
+                        <span id="crossoverRateValue">0.85</span>
+                    </div>
+                    <input type="range" id="crossoverSlider" min="0.5" max="1.0" value="0.85" step="0.01">
+                </div>
+
+                <div class="button-group">
+                    <button id="stepButton" class="primary">▶ 进化一代</button>
+                    <button id="autoRunButton">⏩ 自动进化</button>
+                    <button id="resetButton">⟲ 重置种群</button>
+                </div>
+                <div class="population-info">
+                    <span>⏱ 自动间隔: 100ms</span>
+                    <span id="autoStatus">停止</span>
+                </div>
+            </div>
+            <div class="footer-small">
+                适应度 = 匹配字符数 / 长度
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    (function() {
+        // ---------- 目标 ----------
+        const TARGET = "hello, world!";
+        const TARGET_LEN = TARGET.length;
+
+        // ---------- 遗传算法参数 (可从控件更新) ----------
+        let populationSize = 60;
+        let mutationRate = 0.02;
+        let eliteCount = 2;
+        let crossoverRate = 0.85;   // 实际交叉概率
+
+        // ---------- 内部状态 ----------
+        let population = [];            // 个体是字符串数组 (每个字符)
+        let generation = 0;
+        let bestIndividual = "";        // 最优个体字符串
+        let bestFitness = 0;            // 0..1
+        let bestMatchCount = 0;
+
+        // 自动运行相关
+        let autoInterval = null;
+        let isAutoRunning = false;
+
+        // DOM 元素
+        const generationDisplay = document.getElementById('generationDisplay');
+        const fitnessDisplay = document.getElementById('fitnessDisplay');
+        const popSizeDisplay = document.getElementById('popSizeDisplay');
+        const bestIndividualDisplay = document.getElementById('bestIndividualDisplay');
+        const matchCountDisplay = document.getElementById('matchCountDisplay');
+
+        // 滑块与显示
+        const popSizeSlider = document.getElementById('popSizeSlider');
+        const popSizeValue = document.getElementById('popSizeValue');
+        const mutationSlider = document.getElementById('mutationSlider');
+        const mutationRateValue = document.getElementById('mutationRateValue');
+        const eliteSlider = document.getElementById('eliteSlider');
+        const eliteCountValue = document.getElementById('eliteCountValue');
+        const crossoverSlider = document.getElementById('crossoverSlider');
+        const crossoverRateValue = document.getElementById('crossoverRateValue');
+
+        // 按钮
+        const stepButton = document.getElementById('stepButton');
+        const autoRunButton = document.getElementById('autoRunButton');
+        const resetButton = document.getElementById('resetButton');
+        const autoStatus = document.getElementById('autoStatus');
+
+        // ---------- 工具函数 ----------
+        function randomChar() {
+            // 可打印ASCII字符 32~126，以及保证空格出现概率稍高 (因目标包含空格)
+            const r = Math.random();
+            if (r < 0.12) return ' ';   // 让空格出现概率稍高
+            return String.fromCharCode(32 + Math.floor(Math.random() * 95)); // 32..126
+        }
+
+        // 生成随机个体
+        function createRandomIndividual() {
+            const arr = [];
+            for (let i = 0; i < TARGET_LEN; i++) {
+                arr.push(randomChar());
+            }
+            return arr;
+        }
+
+        // 计算适应度 (匹配字符数 / 长度)
+        function calcFitness(individual) {
+            let matches = 0;
+            for (let i = 0; i < TARGET_LEN; i++) {
+                if (individual[i] === TARGET[i]) matches++;
+            }
+            return matches / TARGET_LEN;
+        }
+
+        // 获取匹配数
+        function getMatchCount(individual) {
+            let matches = 0;
+            for (let i = 0; i < TARGET_LEN; i++) {
+                if (individual[i] === TARGET[i]) matches++;
+            }
+            return matches;
+        }
+
+        // 更新内部最优个体，返回是否完全匹配
+        function updateBestIndividual() {
+            if (!population.length) return false;
+            let bestIdx = 0;
+            let bestFit = -1;
+            for (let i = 0; i < population.length; i++) {
+                const fit = calcFitness(population[i]);
+                if (fit > bestFit) {
+                    bestFit = fit;
+                    bestIdx = i;
+                }
+            }
+            const bestArr = population[bestIdx];
+            const bestStr = bestArr.join('');
+            const bestMatch = getMatchCount(bestArr);
+            const fitVal = bestFit;
+
+            bestIndividual = bestStr;
+            bestFitness = fitVal;
+            bestMatchCount = bestMatch;
+
+            // 更新UI中的最优展示
+            bestIndividualDisplay.textContent = bestStr;
+            matchCountDisplay.textContent = `匹配 ${bestMatch}/${TARGET_LEN}`;
+            fitnessDisplay.textContent = fitVal.toFixed(3);
+            return bestMatch === TARGET_LEN;
+        }
+
+        // 更新UI中的世代、种群数量等
+        function updateStatsUI() {
+            generationDisplay.textContent = generation;
+            popSizeDisplay.textContent = population.length;
+            // 适应度已在 updateBestIndividual 中更新, 但保险
+            if (bestIndividual) {
+                fitnessDisplay.textContent = bestFitness.toFixed(3);
+            } else {
+                fitnessDisplay.textContent = '0.000';
+            }
+        }
+
+        // ---------- 遗传算法核心 ----------
+        // 选择: 锦标赛选择 (大小3)
+        function selectParent(pop) {
+            const tourSize = 3;
+            let best = null;
+            let bestFit = -1;
+            for (let i = 0; i < tourSize; i++) {
+                const idx = Math.floor(Math.random() * pop.length);
+                const ind = pop[idx];
+                const fit = calcFitness(ind);
+                if (fit > bestFit) {
+                    bestFit = fit;
+                    best = ind;
+                }
+            }
+            return best.slice(); // 返回副本
+        }
+
+        // 交叉: 单点交叉 (以crossoverRate概率)
+        function crossover(parent1, parent2) {
+            if (Math.random() > crossoverRate) {
+                // 不交叉，直接返回两个父本的副本
+                return [parent1.slice(), parent2.slice()];
+            }
+            const point = Math.floor(Math.random() * TARGET_LEN);
+            // 避免完全复制? 标准单点交叉
+            const child1 = parent1.slice(0, point).concat(parent2.slice(point));
+            const child2 = parent2.slice(0, point).concat(parent1.slice(point));
+            return [child1, child2];
+        }
+
+        // 变异: 每个基因以mutationRate概率变为随机字符
+        function mutate(individual) {
+            const arr = individual.slice();
+            for (let i = 0; i < arr.length; i++) {
+                if (Math.random() < mutationRate) {
+                    arr[i] = randomChar();
+                }
+            }
+            return arr;
+        }
+
+        // 进化一代
+        function evolveOneGeneration() {
+            if (!population.length) {
+                initPopulation();
+            }
+
+            // 1. 计算适应度并排序(用于精英保留)
+            const fitnessArray = population.map((ind, idx) => ({
+                idx,
+                fitness: calcFitness(ind),
+                individual: ind
+            }));
+            fitnessArray.sort((a, b) => b.fitness - a.fitness);
+
+            // 2. 精英保留 (取前 eliteCount 个)
+            const newPopulation = [];
+            const eliteActual = Math.min(eliteCount, population.length);
+            for (let i = 0; i < eliteActual; i++) {
+                newPopulation.push(fitnessArray[i].individual.slice()); // 深拷贝
+            }
+
+            // 3. 生成剩余个体
+            while (newPopulation.length < populationSize) {
+                // 选择两个父本
+                const parent1 = selectParent(population);
+                const parent2 = selectParent(population);
+                // 交叉
+                const [child1, child2] = crossover(parent1, parent2);
+                // 变异
+                const mutatedChild1 = mutate(child1);
+                const mutatedChild2 = mutate(child2);
+
+                newPopulation.push(mutatedChild1);
+                if (newPopulation.length < populationSize) {
+                    newPopulation.push(mutatedChild2);
+                }
+            }
+
+            // 替换种群 (确保大小恰好为populationSize)
+            population = newPopulation.slice(0, populationSize);
+            generation++;
+
+            // 更新最优个体显示
+            const solved = updateBestIndividual();
+            updateStatsUI();
+
+            // 如果完全匹配，停止自动运行 (但保留自动状态给用户)
+            if (solved && isAutoRunning) {
+                stopAutoRun();
+                autoStatus.textContent = '已完成 ✓';
+            }
+            return solved;
+        }
+
+        // 初始化种群 (重置)
+        function initPopulation() {
+            population = [];
+            for (let i = 0; i < populationSize; i++) {
+                population.push(createRandomIndividual());
+            }
+            generation = 0;
+            // 更新最优
+            updateBestIndividual();
+            updateStatsUI();
+        }
+
+        // 重置一切
+        function resetAll() {
+            // 停止自动运行
+            if (isAutoRunning) {
+                stopAutoRun();
+            }
+            // 从滑块读取最新参数
+            syncParamsFromSliders();
+            // 重新初始化种群
+            initPopulation();
+            // 更新UI
+            autoStatus.textContent = '停止';
+            // 清除任何可能的最佳显示覆盖
+        }
+
+        // ---------- 自动运行 ----------
+        function startAutoRun() {
+            if (isAutoRunning) return;
+            // 如果当前已经完全匹配，就不自动运行了？但可以继续，但意义不大。我们重置? 让用户自己决定
+            // 如果最优完全匹配，推荐重置。但我们直接启动也无妨，只是进化不会改变最优。
+            if (bestMatchCount === TARGET_LEN) {
+                // 已经破解，可以重置后自动运行，或者提示。这里选择重置再运行，更符合预期
+                resetAll();
+            }
+            isAutoRunning = true;
+            autoStatus.textContent = '运行中...';
+            autoInterval = setInterval(() => {
+                if (!isAutoRunning) return;
+                const solved = evolveOneGeneration();
+                if (solved) {
+                    // 完全匹配，自动停止
+                    stopAutoRun();
+                    autoStatus.textContent = '已完成 ✓';
+                }
+            }, 100);
+        }
+
+        function stopAutoRun() {
+            if (autoInterval) {
+                clearInterval(autoInterval);
+                autoInterval = null;
+            }
+            isAutoRunning = false;
+            autoStatus.textContent = '停止';
+        }
+
+        // 从滑块同步参数到全局变量
+        function syncParamsFromSliders() {
+            populationSize = parseInt(popSizeSlider.value, 10);
+            mutationRate = parseFloat(mutationSlider.value);
+            eliteCount = parseInt(eliteSlider.value, 10);
+            crossoverRate = parseFloat(crossoverSlider.value);
+
+            // 更新显示值
+            popSizeValue.textContent = populationSize;
+            mutationRateValue.textContent = mutationRate.toFixed(3);
+            eliteCountValue.textContent = eliteCount;
+            crossoverRateValue.textContent = crossoverRate.toFixed(2);
+
+            // 更新种群数量显示
+            popSizeDisplay.textContent = populationSize;
+
+            // 如果种群大小发生变化，并且当前种群存在，则可能需要调整？ 但为了避免突然重置，我们在重置或进化时调整。
+            // 但用户拖动种群滑块时，如果当前种群大小不一致，我们调整种群大小 (扩展或截断) 但保留已有基因?
+            // 更好的体验: 当滑块变化时立刻调整大小 (但只在种群存在时)
+            if (population.length > 0) {
+                if (populationSize < population.length) {
+                    // 截断
+                    population = population.slice(0, populationSize);
+                } else if (populationSize > population.length) {
+                    // 补全随机个体
+                    while (population.length < populationSize) {
+                        population.push(createRandomIndividual());
+                    }
+                }
+                // 重新计算最优并显示
+                updateBestIndividual();
+                updateStatsUI();
+            }
+        }
+
+        // ---------- 事件绑定 ----------
+        function bindEvents() {
+            // 滑块事件
+            popSizeSlider.addEventListener('input', function() {
+                popSizeValue.textContent = this.value;
+                // 实时调整种群大小但不重置世代（保留基因）
+                const newSize = parseInt(this.value, 10);
+                populationSize = newSize;
+                // 调整种群 (保留已有)
+                if (population.length > 0) {
+                    if (populationSize < population.length) {
+                        population = population.slice(0, populationSize);
+                    } else if (populationSize > population.length) {
+                        while (population.length < populationSize) {
+                            population.push(createRandomIndividual());
+                        }
+                    }
+                    // 重新计算最优
+                    updateBestIndividual();
+                    updateStatsUI();
+                }
+                popSizeDisplay.textContent = populationSize;
+            });
+
+            mutationSlider.addEventListener('input', function() {
+                mutationRate = parseFloat(this.value);
+                mutationRateValue.textContent = mutationRate.toFixed(3);
+            });
+
+            eliteSlider.addEventListener('input', function() {
+                eliteCount = parseInt(this.value, 10);
+                eliteCountValue.textContent = eliteCount;
+            });
+
+            crossoverSlider.addEventListener('input', function() {
+                crossoverRate = parseFloat(this.value);
+                crossoverRateValue.textContent = crossoverRate.toFixed(2);
+            });
+
+            // 按钮事件
+            stepButton.addEventListener('click', function() {
+                if (isAutoRunning) {
+                    stopAutoRun();
+                }
+                syncParamsFromSliders();   // 确保参数最新
+                evolveOneGeneration();
+            });
+
+            autoRunButton.addEventListener('click', function() {
+                if (isAutoRunning) {
+                    stopAutoRun();
+                } else {
+                    syncParamsFromSliders();
+                    startAutoRun();
+                }
+            });
+
+            resetButton.addEventListener('click', function() {
+                resetAll();
+            });
+        }
+
+        // ---------- 初始化 ----------
+        function init() {
+            // 设置滑块初始值 (与默认一致)
+            popSizeSlider.value = populationSize;
+            popSizeValue.textContent = populationSize;
+            mutationSlider.value = mutationRate;
+            mutationRateValue.textContent = mutationRate.toFixed(3);
+            eliteSlider.value = eliteCount;
+            eliteCountValue.textContent = eliteCount;
+            crossoverSlider.value = crossoverRate;
+            crossoverRateValue.textContent = crossoverRate.toFixed(2);
+
+            // 初始化种群
+            initPopulation();
+            bindEvents();
+            // 初始自动状态
+            autoStatus.textContent = '停止';
+        }
+
+        // 启动一切
+        init();
+    })();
+</script>
+</body>
+</html>
